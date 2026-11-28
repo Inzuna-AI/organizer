@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { berlinDateString, formatDay } from '@/lib/dates'
 import { PersonBadge, usePersonMap } from '@/features/persons'
-import { RoomBadge, useRoomMap } from '@/features/rooms'
+import { useRoomMap } from '@/features/rooms'
 import { taskActions } from '../store'
 import { periodLabel, untilLabel } from '@/lib/periods'
 import {
@@ -69,8 +69,17 @@ export function TaskItem({ task, showDate = false }: Props) {
             )}
             {task.title}
           </p>
+          {room && (
+            // Raum rechts neben den Personen: PC mit Namen, Handy nur das Symbol (Name steht dort in der Zeile darunter)
+            <span className="flex h-7 shrink-0 items-center gap-1.5 text-xs text-slate-600" title={room.name}>
+              <span className="hidden max-w-40 truncate lg:inline">{room.name}</span>
+              <span aria-hidden="true" className="text-base leading-none">
+                {room.icon}
+              </span>
+            </span>
+          )}
           {task.assigneeIds.length > 0 && (
-            <span className="flex -space-x-1">
+            <span className="flex shrink-0 -space-x-1">
               {task.assigneeIds.map((id) => {
                 const p = persons.get(id)
                 return p ? <PersonBadge key={id} person={p} /> : null
@@ -95,7 +104,7 @@ export function TaskItem({ task, showDate = false }: Props) {
             </span>
           )}
           {task.durationMin ? <span>{formatDuration(task.durationMin)}</span> : null}
-          {room && <RoomBadge room={room} />}
+          {room && <span className="text-slate-600 lg:hidden">{room.name}</span>}
           {progress.total > 0 && (
             <span>
               ☑ {progress.done}/{progress.total}

@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.13.1] – 2026-11-28
+
+### Geändert
+- Aufgaben: Das Raum-Symbol steht jetzt direkt links neben den Personen. Am PC steht der Raumname links daneben, auf dem Handy (wenig Platz für den Titel) bleibt der Name in der Zeile darunter
+
 ## [1.13.0] – 2026-11-28
 
 ### Neu
