@@ -364,7 +364,7 @@ function BasicsView() {
 
 // ---------- Einen Tag planen ----------
 
-const QUICK_TEXTS = ['Reste', 'Essen gehen', 'Bestellen', 'Jeder für sich']
+const QUICK_TEXTS = ['Auswärts', 'Reste', 'Essen gehen', 'Bestellen', 'Jeder für sich']
 
 export function MealDayPage() {
   const { date: param } = useParams()

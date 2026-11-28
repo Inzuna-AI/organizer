@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.14.1] – 2026-11-28
+
+### Neu
+- Essen: Schnellwahl „Auswärts“ beim Planen eines Tages, als Hinweis, dass an dem Tag kein Mittagessen zu Hause nötig ist
+
 ## [1.14.0] – 2026-11-28
 
 ### Neu
