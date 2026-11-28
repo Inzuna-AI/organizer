@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.12.0] – 2026-11-28
+
+### Neu
+- Doppelt so viele Farben zur Auswahl (24 statt 12), nach Farbton sortiert: u. a. Weinrot, Rosa, Orange, Sand, Limette, Smaragd, Himmelblau, Indigo, Fuchsia, Schiefergrau. Gilt für Räume, Personen und Notizen
+
 ## [1.11.1] – 2026-11-27
 
 ### Geändert

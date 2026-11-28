@@ -453,7 +453,7 @@ Nicht jedes Feature braucht jede Datei. Kleine Features dürfen schlanker sein.
 - [x] **Heute-Ansicht** als Startseite (inkl. überfälliger Aufgaben)
 - [x] Filter nach Raum, Person und Status, plus „Meine Aufgaben“
 
-Hinweise zur Umsetzung: Räume und Personen werden unter Einstellungen → Verwalten gepflegt (`/einstellungen/raeume`, `/einstellungen/personen`). Status-Filter = Ansichten „Geplant / Inbox / Erledigt“ unter `/aufgaben?ansicht=…`. Kleine Bedien-Einstellungen pro Gerät (Filter, „Meine/Alle“) liegen über `loadPref`/`savePref` in `lib/storage.ts`.
+Hinweise zur Umsetzung: Farbauswahl: `PALETTE` in `components/ui/ColorPicker.tsx` (24 Farben seit v1.12.0, nach Farbton sortiert, gemeinsam für Räume, Personen, Notizen; Standardfarben als Konstanten in den Editoren, nicht per Index). Räume und Personen werden unter Einstellungen → Verwalten gepflegt (`/einstellungen/raeume`, `/einstellungen/personen`). Status-Filter = Ansichten „Geplant / Inbox / Erledigt“ unter `/aufgaben?ansicht=…`. Kleine Bedien-Einstellungen pro Gerät (Filter, „Meine/Alle“) liegen über `loadPref`/`savePref` in `lib/storage.ts`.
 
 ### Phase 2b: Einkaufszettel (`v0.2.1`, abgeschlossen am 19.11.2026)
 - [x] Liste mit Checkboxen, Hinzufügen per Eingabefeld

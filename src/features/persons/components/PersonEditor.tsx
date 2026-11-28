@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
-import { ColorPicker, PALETTE } from '@/components/ui/ColorPicker'
+import { ColorPicker } from '@/components/ui/ColorPicker'
 import { TextField } from '@/components/ui/TextField'
 import type { PersonInput } from '../store'
 import { makeKuerzel } from '../utils'
 
+
+const DEFAULT_PERSON_COLOR = '#d9467a'
 interface Props {
   initial?: PersonInput
   submitLabel: string
@@ -17,7 +19,7 @@ export function PersonEditor({ initial, submitLabel, onSubmit, onCancel }: Props
   const [kuerzel, setKuerzel] = useState(initial?.kuerzel ?? '')
   // Solange das Kürzel nicht von Hand geändert wurde, folgt es dem Namen
   const [kuerzelTouched, setKuerzelTouched] = useState(!!initial)
-  const [color, setColor] = useState(initial?.color ?? PALETTE[10])
+  const [color, setColor] = useState(initial?.color ?? DEFAULT_PERSON_COLOR)
 
   const shownKuerzel = kuerzelTouched ? kuerzel : makeKuerzel(name)
 

@@ -1,17 +1,33 @@
 // Farbauswahl mit Farben, die auf hellem und dunklem Hintergrund lesbar sind.
 
 export const PALETTE = [
+  // Rot und Rosa, Orange
+  '#9f1239',
+  '#e11d48',
+  '#d9467a',
+  '#f472b6',
   '#e76f51',
+  '#f97316',
+  // Gelb, Sand, Grün
   '#d97706',
   '#d4a017',
+  '#b08968',
+  '#84cc16',
   '#5fa463',
+  '#16a34a',
+  // Türkis, Blau
+  '#047857',
   '#2a9d8f',
   '#0891b2',
+  '#0ea5e9',
   '#3b82f6',
+  '#4f46e5',
+  // Violett, Grau
   '#6c8ea4',
   '#8e7dbe',
   '#a855f7',
-  '#d9467a',
+  '#c026d3',
+  '#475569',
   '#78716c',
 ]
 

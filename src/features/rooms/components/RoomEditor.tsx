@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
-import { ColorPicker, PALETTE } from '@/components/ui/ColorPicker'
+import { ColorPicker } from '@/components/ui/ColorPicker'
 import { TextField } from '@/components/ui/TextField'
 import type { RoomInput } from '../store'
 import { ROOM_ICONS } from '../utils'
 
+
+const DEFAULT_ROOM_COLOR = '#e76f51'
 interface Props {
   initial?: RoomInput
   submitLabel: string
@@ -15,7 +17,7 @@ interface Props {
 export function RoomEditor({ initial, submitLabel, onSubmit, onCancel }: Props) {
   const [name, setName] = useState(initial?.name ?? '')
   const [icon, setIcon] = useState(initial?.icon ?? '🏠')
-  const [color, setColor] = useState(initial?.color ?? PALETTE[0])
+  const [color, setColor] = useState(initial?.color ?? DEFAULT_ROOM_COLOR)
 
   function submit(e: FormEvent) {
     e.preventDefault()
