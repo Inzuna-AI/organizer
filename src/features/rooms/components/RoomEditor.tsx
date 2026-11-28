@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
-import { ColorPicker } from '@/components/ui/ColorPicker'
+import { ColorPicker, PALETTE, type ColorUse } from '@/components/ui/ColorPicker'
 import { TextField } from '@/components/ui/TextField'
 import type { RoomInput } from '../store'
 import { ROOM_ICONS } from '../utils'
@@ -12,12 +12,17 @@ interface Props {
   submitLabel: string
   onSubmit: (input: RoomInput) => void
   onCancel: () => void
+  /** Farben anderer Räume, werden in der Auswahl markiert */
+  usedColors?: Map<string, ColorUse[]>
 }
 
-export function RoomEditor({ initial, submitLabel, onSubmit, onCancel }: Props) {
+export function RoomEditor({ initial, submitLabel, onSubmit, onCancel, usedColors }: Props) {
   const [name, setName] = useState(initial?.name ?? '')
   const [icon, setIcon] = useState(initial?.icon ?? '🏠')
-  const [color, setColor] = useState(initial?.color ?? DEFAULT_ROOM_COLOR)
+  const [color, setColor] = useState(
+    // Neuer Raum: erste noch freie Farbe vorschlagen
+    () => initial?.color ?? PALETTE.find((c) => !usedColors?.has(c)) ?? DEFAULT_ROOM_COLOR,
+  )
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -44,7 +49,7 @@ export function RoomEditor({ initial, submitLabel, onSubmit, onCancel }: Props) 
           ))}
         </div>
       </div>
-      <ColorPicker value={color} onChange={setColor} />
+      <ColorPicker value={color} onChange={setColor} used={usedColors} />
       <div className="flex gap-2">
         <Button type="submit" className="flex-1" disabled={!name.trim()}>
           {submitLabel}

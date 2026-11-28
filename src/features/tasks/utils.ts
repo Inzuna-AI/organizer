@@ -22,7 +22,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 }
 
-export const DURATION_OPTIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
+export const DURATION_OPTIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360]
 
 export function formatDuration(min: number): string {
   if (min < 60) return `${min} Min.`

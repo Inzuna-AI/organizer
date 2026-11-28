@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import type { ColorUse } from '@/components/ui/ColorPicker'
+import type { Room } from '@/types/data'
 import { roomActions, useRooms } from './store'
 import { RoomEditor } from './components/RoomEditor'
 
@@ -24,6 +26,7 @@ export function RoomsPage() {
               <Card>
                 <RoomEditor
                   initial={r}
+                  usedColors={usedColors(rooms, r.id)}
                   submitLabel="Speichern"
                   onSubmit={(input) => {
                     roomActions.save(r.id, input)
@@ -78,6 +81,7 @@ export function RoomsPage() {
       {editing === 'new' ? (
         <Card title="Neuer Raum">
           <RoomEditor
+            usedColors={usedColors(rooms, null)}
             submitLabel="Anlegen"
             onSubmit={(input) => {
               roomActions.add(input)
@@ -93,4 +97,15 @@ export function RoomsPage() {
       )}
     </div>
   )
+}
+
+/** Farben der übrigen Räume (ohne den gerade bearbeiteten) */
+function usedColors(rooms: Room[], exceptId: string | null): Map<string, ColorUse[]> {
+  const map = new Map<string, ColorUse[]>()
+  for (const r of rooms) {
+    if (r.id === exceptId) continue
+    const key = r.color.toLowerCase()
+    map.set(key, [...(map.get(key) ?? []), { icon: r.icon, name: r.name }])
+  }
+  return map
 }

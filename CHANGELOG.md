@@ -3,6 +3,13 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.13.0] – 2026-11-28
+
+### Neu
+- Räume: In der Farbauswahl sind Farben, die schon ein anderer Raum hat, mit dessen Symbol markiert (Name beim Darüberfahren). Sie lassen sich trotzdem wählen. Ein neuer Raum startet mit der ersten freien Farbe
+- Aufgaben: Dauer jetzt auch 5 und 6 Stunden
+- Raum-Symbole: 📋 (To-Do), ✅ und 📝
+
 ## [1.12.0] – 2026-11-28
 
 ### Neu
