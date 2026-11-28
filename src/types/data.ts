@@ -164,6 +164,10 @@ export interface Recipe extends BaseRecord {
   favorite: boolean
   /** Merkliste „Bald mal wieder“: Zeitpunkt des Merkens; fehlt/null = nicht gemerkt. Wird beim Planen gelöscht. */
   soon?: string | null
+  /** Grundrezept (Sauce, Dressing …), seit v1.14.0: eigener Reiter, wird nicht als Mittagessen geplant. Fehlt = Gericht */
+  basic?: boolean
+  /** Verknüpfte Grundrezepte eines Gerichts (ids), deren Zutaten beim Einkaufen mitzählen. Fehlt = keine */
+  basicIds?: string[]
 }
 
 /**

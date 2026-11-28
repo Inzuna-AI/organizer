@@ -13,12 +13,24 @@ import { TextField } from '@/components/ui/TextField'
 import { useGoBack } from '@/components/layout/useGoBack'
 import { planAdd, shoppingActions, useAllShoppingItems, useShoppingLists } from '@/features/shopping'
 import { SwipeToClear } from './components/SwipeToClear'
-import { mealActions, recipeActions, useAllMeals, useMealsByDate, useRecipe, useRecipeMap, useRecipes, useSoonRecipes } from './store'
+import {
+  mealActions,
+  recipeActions,
+  useAllMeals,
+  useAllRecipes,
+  useBasics,
+  useMealsByDate,
+  useRecipe,
+  useRecipeMap,
+  useRecipes,
+  useSoonRecipes,
+} from './store'
 import {
   categoryOptions,
   collectIngredients,
   DEFAULT_KINDS,
   DEFAULT_SIDES,
+  dishesUsing,
   EFFORT_LABELS,
   EMPTY_FILTER,
   EMPTY_RECIPE,
@@ -37,6 +49,7 @@ import {
   type RecipeFilter,
 } from './utils'
 import {
+  BasicLinker,
   CategoryPicker,
   IngredientEditor,
   RatingPicker,
@@ -64,14 +77,20 @@ function useUsage(today: string) {
   return useMemo(() => recipeUsage(meals, today), [meals, today])
 }
 
-// ---------- Übersicht: Wochenplan | Gerichte ----------
+// ---------- Übersicht: Wochenplan | Gerichte | Grundrezepte ----------
+
+type MealsView = 'week' | 'recipes' | 'basics'
+/** Wert von `?ansicht=` je Reiter (Wochenplan = ohne) */
+const VIEW_PARAM: Record<MealsView, string | null> = { week: null, recipes: 'gerichte', basics: 'grundrezepte' }
 
 export function MealsPage() {
   const [params, setParams] = useSearchParams()
-  const view = params.get('ansicht') === 'gerichte' ? 'recipes' : 'week'
-  const setView = (v: 'week' | 'recipes') => {
+  const ansicht = params.get('ansicht')
+  const view: MealsView = ansicht === 'gerichte' ? 'recipes' : ansicht === 'grundrezepte' ? 'basics' : 'week'
+  const setView = (v: MealsView) => {
     const next = new URLSearchParams(params)
-    if (v === 'recipes') next.set('ansicht', 'gerichte')
+    const value = VIEW_PARAM[v]
+    if (value) next.set('ansicht', value)
     else next.delete('ansicht')
     setParams(next, { replace: true })
   }
@@ -80,12 +99,13 @@ export function MealsPage() {
       <Tabs
         value={view}
         options={[
-          { value: 'week', label: '📅 Wochenplan' },
+          { value: 'week', label: '📅 Woche' },
           { value: 'recipes', label: '📖 Gerichte' },
+          { value: 'basics', label: '🥣 Grundrezepte' },
         ]}
         onChange={setView}
       />
-      {view === 'week' ? <WeekView /> : <RecipesView />}
+      {view === 'week' ? <WeekView /> : view === 'recipes' ? <RecipesView /> : <BasicsView />}
     </div>
   )
 }
@@ -302,6 +322,42 @@ function RecipesView() {
         </>
       )}
       <Fab to="/essen/gerichte/neu" label="Neues Gericht" />
+    </div>
+  )
+}
+
+function BasicsView() {
+  const basics = useBasics()
+  const all = useAllRecipes()
+  const [query, setQuery] = useState('')
+  const list = useMemo(() => filterRecipes(basics, { ...EMPTY_FILTER, query }), [basics, query])
+
+  return (
+    <div className="space-y-3">
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Grundrezept oder Zutat suchen …"
+        aria-label="Grundrezepte durchsuchen"
+        enterKeyHint="search"
+        className="block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+      />
+      {basics.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+          Noch keine Grundrezepte. Mit „+“ legt ihr z. B. eine Tomatensauce oder ein Salatdressing an und verknüpft es dann mit
+          den Gerichten, in denen es vorkommt. Seine Zutaten kommen beim Einkaufen mit dazu.
+        </p>
+      ) : list.length === 0 ? (
+        <p className="py-6 text-center text-sm text-slate-500">Kein Grundrezept passt zur Suche.</p>
+      ) : (
+        <ul className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0 xl:grid-cols-3">
+          {list.map((r) => (
+            <RecipeRow key={r.id} recipe={r} today="" usedIn={dishesUsing(r.id, all).length} />
+          ))}
+        </ul>
+      )}
+      <Fab to="/essen/gerichte/neu?grundrezept=1" label="Neues Grundrezept" />
     </div>
   )
 }
@@ -528,25 +584,43 @@ export function MealDayPage() {
 function toDraft(r: Recipe | null): RecipeDraft {
   if (!r) return EMPTY_RECIPE
   const { title, ingredients, note, link, speed, effort, side, kind, favorite } = r
-  return { title, ingredients, note, link, speed, effort, side, kind, favorite, soon: r.soon ?? null }
+  return { title, ingredients, note, link, speed, effort, side, kind, favorite, soon: r.soon ?? null, basic: !!r.basic, basicIds: r.basicIds ?? [] }
 }
 
-/** /essen/gerichte/neu (optional ?fuer=<Datum>: direkt für diesen Tag planen) und /essen/gerichte/:id */
+/**
+ * /essen/gerichte/neu (optional ?fuer=<Datum>: direkt für diesen Tag planen; ?grundrezept=1: neues Grundrezept)
+ * und /essen/gerichte/:id (Gericht oder Grundrezept)
+ */
 export function RecipeEditPage() {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  // Eigener Formularzustand je Rezept: Links zwischen Gericht und Grundrezept bleiben auf derselben Route
+  return <RecipeEditor key={`${id}:${params.get('grundrezept') ?? ''}`} />
+}
+
+function RecipeEditor() {
   const { id: param } = useParams()
   const [params] = useSearchParams()
   const isNew = param === 'neu'
   const recipe = useRecipe(isNew ? null : (param ?? null))
   const navigate = useNavigate()
-  const goBack = useGoBack('/essen?ansicht=gerichte')
+  const [draft, setDraft] = useState<RecipeDraft>(() =>
+    recipe ? toDraft(recipe) : { ...EMPTY_RECIPE, basic: params.get('grundrezept') === '1' },
+  )
+  const basic = draft.basic
+  const listPath = basic ? '/essen?ansicht=grundrezepte' : '/essen?ansicht=gerichte'
+  const goBack = useGoBack(listPath)
   const { kinds, sides } = useCategories()
   const today = berlinDateString()
   const usage = useUsage(today)
-  const [draft, setDraft] = useState<RecipeDraft>(() => toDraft(recipe))
+  const basics = useBasics()
+  const all = useAllRecipes()
   const set = (changes: Partial<RecipeDraft>) => setDraft((d) => ({ ...d, ...changes }))
-  const planFor = params.get('fuer')
+  const planFor = basic ? null : params.get('fuer')
+  const usedBy = recipe && basic ? dishesUsing(recipe.id, all) : []
 
-  if (!isNew && !recipe) return <p className="p-8 text-center text-sm text-slate-500">Dieses Gericht gibt es nicht mehr.</p>
+  if (!isNew && !recipe)
+    return <p className="p-8 text-center text-sm text-slate-500">Dieses {basic ? 'Grundrezept' : 'Gericht'} gibt es nicht mehr.</p>
 
   function save() {
     if (!draft.title.trim()) return
@@ -576,15 +650,25 @@ export function RecipeEditPage() {
         label="Name"
         value={draft.title}
         onChange={(e) => set({ title: e.target.value })}
-        placeholder="z. B. Spaghetti Bolognese"
+        placeholder={basic ? 'z. B. Tomatensauce, Joghurt-Dressing' : 'z. B. Spaghetti Bolognese'}
         autoFocus={isNew}
         enterKeyHint="next"
       />
+      {basic && <p className="-mt-3 text-xs text-slate-500">🥣 Grundrezept: lässt sich mit Gerichten verknüpfen, wird aber nicht selbst geplant.</p>}
       <IngredientEditor items={draft.ingredients} onChange={(ingredients) => set({ ingredients })} />
-      <CategoryPicker label="Art" options={kinds} value={draft.kind} onChange={(kind) => set({ kind })} icon={kindIcon} />
-      <CategoryPicker label="Beilage" options={sides} value={draft.side} onChange={(side) => set({ side })} />
-      <RatingPicker label="Zeit" labels={SPEED_LABELS} value={draft.speed} onChange={(speed) => set({ speed })} />
-      <RatingPicker label="Aufwand" labels={EFFORT_LABELS} value={draft.effort} onChange={(effort) => set({ effort })} />
+      {!basic && (
+        <>
+          <BasicLinker
+            value={draft.basicIds}
+            basics={basics.filter((b) => b.id !== recipe?.id)}
+            onChange={(basicIds) => set({ basicIds })}
+          />
+          <CategoryPicker label="Art" options={kinds} value={draft.kind} onChange={(kind) => set({ kind })} icon={kindIcon} />
+          <CategoryPicker label="Beilage" options={sides} value={draft.side} onChange={(side) => set({ side })} />
+          <RatingPicker label="Zeit" labels={SPEED_LABELS} value={draft.speed} onChange={(speed) => set({ speed })} />
+          <RatingPicker label="Aufwand" labels={EFFORT_LABELS} value={draft.effort} onChange={(effort) => set({ effort })} />
+        </>
+      )}
       <TextareaField
         label="Zubereitung / Notiz"
         rows={4}
@@ -614,17 +698,39 @@ export function RecipeEditPage() {
         />
         <span className="text-sm">★ Favorit</span>
       </label>
-      <label className="-mt-3 flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
-          checked={!!draft.soon}
-          onChange={(e) => set({ soon: e.target.checked ? (recipe?.soon ?? nowIso()) : null })}
-          className="size-5 accent-brand-700"
-        />
-        <span className="text-sm">🔖 Bald mal wieder (Merkliste)</span>
-      </label>
+      {!basic && (
+        <label className="-mt-3 flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            checked={!!draft.soon}
+            onChange={(e) => set({ soon: e.target.checked ? (recipe?.soon ?? nowIso()) : null })}
+            className="size-5 accent-brand-700"
+          />
+          <span className="text-sm">🔖 Bald mal wieder (Merkliste)</span>
+        </label>
+      )}
 
-      {recipe && (
+      {recipe && basic && (
+        <div className="text-xs text-slate-500">
+          {usedBy.length === 0 ? (
+            'Noch mit keinem Gericht verknüpft. Das geht im jeweiligen Gericht unter „Grundrezepte“.'
+          ) : (
+            <>
+              Verwendet in:{' '}
+              {usedBy.map((d, i) => (
+                <span key={d.id}>
+                  {i > 0 && ', '}
+                  <Link to={`/essen/gerichte/${d.id}`} className="text-brand-700 underline">
+                    {d.title}
+                  </Link>
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+
+      {recipe && !basic && (
         <p className="text-xs text-slate-500">
           Zuletzt gegessen: {lastEatenLabel(u?.last ?? null, today)}
           {u?.next ? ` · geplant für ${formatDay(u.next, today)}` : ''}
@@ -645,12 +751,15 @@ export function RecipeEditPage() {
           variant="danger"
           block
           onClick={() => {
-            if (!window.confirm(`„${recipe.title}“ löschen? Bereits geplante Mittagessen behalten den Namen.`)) return
+            const question = basic
+              ? `„${recipe.title}“ löschen?${usedBy.length ? ' Die Verknüpfung in den Gerichten fällt weg.' : ''}`
+              : `„${recipe.title}“ löschen? Bereits geplante Mittagessen behalten den Namen.`
+            if (!window.confirm(question)) return
             recipeActions.remove(recipe.id)
-            navigate('/essen?ansicht=gerichte', { replace: true })
+            navigate(listPath, { replace: true })
           }}
         >
-          Gericht löschen
+          {basic ? 'Grundrezept löschen' : 'Gericht löschen'}
         </Button>
       )}
     </form>

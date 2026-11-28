@@ -59,6 +59,10 @@ export interface RecipeDraft {
   favorite: boolean
   /** Auf der Merkliste „Bald mal wieder“ seit (ISO) bzw. null */
   soon: string | null
+  /** Grundrezept (Sauce, Dressing …) statt Gericht */
+  basic: boolean
+  /** Verknüpfte Grundrezepte (nur bei Gerichten) */
+  basicIds: string[]
 }
 
 export const EMPTY_RECIPE: RecipeDraft = {
@@ -72,6 +76,8 @@ export const EMPTY_RECIPE: RecipeDraft = {
   kind: null,
   favorite: false,
   soon: null,
+  basic: false,
+  basicIds: [],
 }
 
 /** Erster Buchstabe groß (Zutaten beim Eintippen), führende Leerzeichen bleiben */
@@ -86,17 +92,26 @@ export function cleanIngredients(list: Ingredient[]): Ingredient[] {
     .filter((i) => i.name)
 }
 
-/** Gericht für den Speicherstand aufbereiten */
+/** Gericht für den Speicherstand aufbereiten. Grundrezepte haben keine Art, Beilage, Bewertung, Merkliste oder Verknüpfungen. */
 export function cleanRecipe(d: RecipeDraft): RecipeDraft {
-  return {
-    ...d,
-    title: d.title.trim(),
-    note: d.note.trim(),
-    link: d.link.trim(),
-    side: d.side?.trim() || null,
-    kind: d.kind?.trim() || null,
-    ingredients: cleanIngredients(d.ingredients),
-  }
+  const common = { title: d.title.trim(), note: d.note.trim(), link: d.link.trim(), ingredients: cleanIngredients(d.ingredients) }
+  if (d.basic) return { ...d, ...common, kind: null, side: null, speed: null, effort: null, soon: null, basicIds: [] }
+  return { ...d, ...common, side: d.side?.trim() || null, kind: d.kind?.trim() || null, basicIds: [...new Set(d.basicIds)] }
+}
+
+// ---------- Grundrezepte ----------
+
+/** Gericht (planbar) statt Grundrezept */
+export const isDish = (r: Recipe): boolean => !r.basic
+
+/** Verknüpfte, nicht gelöschte Grundrezepte eines Gerichts, in der gespeicherten Reihenfolge */
+export function linkedBasics(r: Pick<Recipe, 'basicIds'>, recipes: Map<string, Recipe>): Recipe[] {
+  return (r.basicIds ?? []).map((id) => recipes.get(id)).filter((b): b is Recipe => !!b && !b.deleted && !!b.basic)
+}
+
+/** Nicht gelöschte Gerichte, die ein Grundrezept verwenden, alphabetisch */
+export function dishesUsing(basicId: string, recipes: Recipe[]): Recipe[] {
+  return sortRecipes(recipes.filter((r) => !r.deleted && !r.basic && (r.basicIds ?? []).includes(basicId)))
 }
 
 export function sortRecipes(list: Recipe[]): Recipe[] {
@@ -155,7 +170,7 @@ export function searchRecipes(list: Recipe[], query: string, limit = 50): Recipe
 
 /** Merkliste „Bald mal wieder“: zuerst gemerkte zuerst */
 export function soonList(list: Recipe[]): Recipe[] {
-  return list.filter((r) => !r.deleted && r.soon).sort((a, b) => a.soon!.localeCompare(b.soon!) || a.title.localeCompare(b.title, 'de'))
+  return list.filter((r) => !r.deleted && !r.basic && r.soon).sort((a, b) => a.soon!.localeCompare(b.soon!) || a.title.localeCompare(b.title, 'de'))
 }
 
 // ---------- Mittagessen ----------
@@ -270,14 +285,18 @@ export interface IngredientNeed {
   recipes: string[]
 }
 
-/** Zutaten aller geplanten Gerichte von bis (inklusive); gleiche Namen werden zusammengefasst. */
+/**
+ * Zutaten aller geplanten Gerichte von bis (inklusive), inklusive der verknüpften Grundrezepte;
+ * gleiche Namen werden zusammengefasst. Herkunft ist immer das geplante Gericht.
+ */
 export function collectIngredients(meals: Meal[], recipes: Map<string, Recipe>, from: string, to: string): IngredientNeed[] {
   const out = new Map<string, IngredientNeed>()
   const days = [...mealsByDate(meals).values()].filter((m) => m.date >= from && m.date <= to).sort((a, b) => a.date.localeCompare(b.date))
   for (const m of days) {
     const r = m.recipeId ? recipes.get(m.recipeId) : null
     if (!r) continue
-    for (const i of cleanIngredients(r.ingredients)) {
+    const ingredients = [r, ...linkedBasics(r, recipes)].flatMap((x) => cleanIngredients(x.ingredients))
+    for (const i of ingredients) {
       const key = normalize(i.name).replace(/\s+/g, ' ')
       const need = out.get(key) ?? { key, name: i.name, quantities: [], recipes: [] }
       if (i.quantity) need.quantities.push(i.quantity)

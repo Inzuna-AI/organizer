@@ -5,7 +5,7 @@ import type { Meal, Recipe } from '@/types/data'
 import { nowIso } from '@/lib/dates'
 import { newBase, tombstone, touch, updateById } from '@/lib/records'
 import { currentPersonId, updateData, useAppStore } from '@/store'
-import { cleanRecipe, mealId, mealsByDate, sortRecipes, soonList, type RecipeDraft } from './utils'
+import { cleanRecipe, isDish, mealId, mealsByDate, sortRecipes, soonList, type RecipeDraft } from './utils'
 
 /** Alle Gerichte inkl. gelöschter (geplante Mittagessen zeigen auch gelöschte Gerichte noch an) */
 export function useAllRecipes(): Recipe[] {
@@ -13,10 +13,16 @@ export function useAllRecipes(): Recipe[] {
   return useMemo(() => recipes ?? [], [recipes])
 }
 
-/** Nicht gelöschte Gerichte, alphabetisch */
+/** Nicht gelöschte Gerichte (ohne Grundrezepte), alphabetisch */
 export function useRecipes(): Recipe[] {
   const all = useAllRecipes()
-  return useMemo(() => sortRecipes(all.filter((r) => !r.deleted)), [all])
+  return useMemo(() => sortRecipes(all.filter((r) => !r.deleted && isDish(r))), [all])
+}
+
+/** Nicht gelöschte Grundrezepte (Saucen, Dressings …), alphabetisch */
+export function useBasics(): Recipe[] {
+  const all = useAllRecipes()
+  return useMemo(() => sortRecipes(all.filter((r) => !r.deleted && !isDish(r))), [all])
 }
 
 /** Merkliste „Bald mal wieder“ */

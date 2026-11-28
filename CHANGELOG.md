@@ -3,6 +3,16 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.14.0] – 2026-11-28
+
+### Neu
+- Essen: neuer Reiter „🥣 Grundrezepte“ für Saucen, Dressings und Ähnliches, mit Zutaten, Zubereitung und Link
+- Gerichte lassen sich mit Grundrezepten verknüpfen (im Gericht unter „Grundrezepte“). Deren Zutaten kommen bei „Zutaten einkaufen“ automatisch mit dazu
+- Im Grundrezept steht, in welchen Gerichten es verwendet wird
+
+### Geändert
+- Reiter im Essensplaner heißen jetzt „Woche · Gerichte · Grundrezepte“, die Kopfzeile beim Bearbeiten „Rezept“
+
 ## [1.13.2] – 2026-11-28
 
 ### Neu

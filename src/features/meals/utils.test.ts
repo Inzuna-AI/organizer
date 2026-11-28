@@ -6,12 +6,14 @@ import {
   cleanRecipe,
   collectIngredients,
   DEFAULT_KINDS,
+  dishesUsing,
   EMPTY_FILTER,
   EMPTY_RECIPE,
   filterRecipes,
   joinQuantities,
   kindIcon,
   lastEatenLabel,
+  linkedBasics,
   mealsByDate,
   mealTitle,
   pickRandom,
@@ -213,5 +215,45 @@ describe('collectIngredients', () => {
     expect(zwiebel.quantities).toEqual(['1'])
     expect(zwiebel.recipes).toEqual(['Spaghetti Bolognese', 'Lachs mit Kartoffeln'])
     expect(joinQuantities(['500 g', '250 g'])).toBe('500 g + 250 g')
+  })
+})
+
+describe('Grundrezepte', () => {
+  const sauce = recipe('b1', 'Tomatensauce', {
+    basic: true,
+    ingredients: [
+      { id: 'j1', name: 'Tomaten', quantity: '1 Dose' },
+      { id: 'j2', name: 'Zwiebel', quantity: '1' },
+    ],
+  })
+  const oldBasic = recipe('b2', 'Alte Sauce', { basic: true, deleted: true, ingredients: [{ id: 'j3', name: 'Sahne', quantity: '' }] })
+  const pasta = recipe('d1', 'Nudeln mit Tomatensauce', {
+    basicIds: ['b1', 'b2', 'r2'],
+    ingredients: [{ id: 'j4', name: 'Nudeln', quantity: '500 g' }],
+  })
+  const map = new Map([sauce, oldBasic, pasta, lachs].map((r) => [r.id, r]))
+
+  it('verknüpfte Grundrezepte: nur nicht gelöschte Grundrezepte', () => {
+    expect(linkedBasics(pasta, map).map((r) => r.id)).toEqual(['b1'])
+    expect(linkedBasics(lachs, map)).toEqual([])
+    expect(dishesUsing('b1', [sauce, pasta, lachs, { ...pasta, id: 'd2', deleted: true }]).map((r) => r.id)).toEqual(['d1'])
+  })
+
+  it('Zutaten einkaufen zählt die Zutaten der Grundrezepte mit', () => {
+    const need = collectIngredients([meal('2026-11-23', 'd1'), meal('2026-11-24', 'r2')], map, '2026-11-23', '2026-11-29')
+    expect(need.map((n) => n.name)).toEqual(['Nudeln', 'Tomaten', 'Zwiebel', 'Lachsfilet', 'Kartoffeln'])
+    const zwiebel = need.find((n) => n.key === 'zwiebel')!
+    expect(zwiebel.quantities).toEqual(['1'])
+    expect(zwiebel.recipes).toEqual(['Nudeln mit Tomatensauce', 'Lachs mit Kartoffeln'])
+  })
+
+  it('cleanRecipe: Grundrezepte ohne Art, Beilage, Bewertung, Merkliste und Verknüpfungen', () => {
+    const c = cleanRecipe({ ...EMPTY_RECIPE, title: ' Dressing ', basic: true, kind: 'vegan', side: 'Reis', speed: 1, soon: 'x', basicIds: ['b1'] })
+    expect(c).toMatchObject({ title: 'Dressing', basic: true, kind: null, side: null, speed: null, soon: null, basicIds: [] })
+    expect(cleanRecipe({ ...EMPTY_RECIPE, title: 'X', basicIds: ['b1', 'b1'] }).basicIds).toEqual(['b1'])
+  })
+
+  it('Grundrezepte stehen nicht auf der Merkliste', () => {
+    expect(soonList([{ ...sauce, soon: '2026-11-01T00:00:00Z' }])).toEqual([])
   })
 })

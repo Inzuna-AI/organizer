@@ -108,7 +108,7 @@ function Shell() {
   useEffect(() => {
     if (hasData) void notificationActions.refresh()
   }, [device, hasData])
-  const title = TITLES[pathname] ?? (pathname.startsWith('/aufgaben/') ? 'Aufgabe' : pathname.startsWith('/termine/') ? 'Termin' : pathname.startsWith('/notizen/') ? 'Notiz' : pathname.startsWith('/essen/gerichte/') ? 'Gericht' : pathname.startsWith('/essen/tag/') ? 'Mittagessen' : 'Organizer')
+  const title = TITLES[pathname] ?? (pathname.startsWith('/aufgaben/') ? 'Aufgabe' : pathname.startsWith('/termine/') ? 'Termin' : pathname.startsWith('/notizen/') ? 'Notiz' : pathname.startsWith('/essen/gerichte/') ? 'Rezept' : pathname.startsWith('/essen/tag/') ? 'Mittagessen' : 'Organizer')
   // Lupe auf den Hauptseiten, die Aufgaben, Termine oder Notizen zeigen
   const searchable = pathname === '/' || pathname === '/aufgaben' || pathname === '/kalender' || pathname === '/notizen' || pathname === '/essen'
 

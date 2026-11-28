@@ -86,23 +86,37 @@ interface RowProps {
   onSelect?: () => void
   selected?: boolean
   highlight?: boolean
+  /** Grundrezepte: Anzahl der Gerichte, die es verwenden */
+  usedIn?: number
 }
 
 /** Gericht in einer Liste */
-export function RecipeRow({ recipe, usage, today, onSelect, selected, highlight }: RowProps) {
+export function RecipeRow({ recipe, usage, today, onSelect, selected, highlight, usedIn }: RowProps) {
+  const ingredients = recipe.ingredients.length > 0 ? `${recipe.ingredients.length} Zutaten` : null
   const body = (
     <>
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium break-words">{recipe.title}</p>
-        <RecipeBadges recipe={recipe} />
-        <p className="text-xs text-slate-500">
-          Zuletzt: {lastEatenLabel(usage?.last ?? null, today)}
-          {usage?.next ? ' · schon geplant' : ''}
-          {recipe.ingredients.length > 0 ? ` · ${recipe.ingredients.length} Zutaten` : ''}
-        </p>
+        {recipe.basic ? (
+          <p className="text-xs text-slate-500">
+            {['🥣 Grundrezept', ingredients, usedIn ? `in ${usedIn === 1 ? '1 Gericht' : `${usedIn} Gerichten`}` : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        ) : (
+          <>
+            <RecipeBadges recipe={recipe} />
+            <p className="text-xs text-slate-500">
+              Zuletzt: {lastEatenLabel(usage?.last ?? null, today)}
+              {usage?.next ? ' · schon geplant' : ''}
+              {ingredients ? ` · ${ingredients}` : ''}
+            </p>
+          </>
+        )}
       </div>
     </>
   )
+  const soon = recipe.basic ? null : <SoonButton recipe={recipe} />
   const cls = `flex h-full min-h-16 w-full items-center gap-2 rounded-2xl border bg-white py-2 pr-1 pl-4 text-left ${
     selected ? 'border-brand-600 ring-2 ring-brand-100' : highlight ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'
   }`
@@ -113,13 +127,13 @@ export function RecipeRow({ recipe, usage, today, onSelect, selected, highlight 
           <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-center text-left active:opacity-70">
             {body}
           </button>
-          <SoonButton recipe={recipe} />
+          {soon}
           <FavoriteButton recipe={recipe} />
         </div>
       ) : (
         <Link to={`/essen/gerichte/${recipe.id}`} className={`${cls} active:opacity-80`}>
           {body}
-          <SoonButton recipe={recipe} />
+          {soon}
           <FavoriteButton recipe={recipe} />
         </Link>
       )}
@@ -421,6 +435,72 @@ export function IngredientEditor({ items, onChange }: { items: Ingredient[]; onC
           )
         })}
       </ul>
+    </fieldset>
+  )
+}
+
+/**
+ * Grundrezepte (Saucen, Dressings …) mit einem Gericht verknüpfen. Ihre Zutaten zählen bei „Zutaten einkaufen“ mit.
+ * `basics` = alle nicht gelöschten Grundrezepte.
+ */
+export function BasicLinker({
+  value,
+  basics,
+  onChange,
+}: {
+  value: string[]
+  basics: Recipe[]
+  onChange: (ids: string[]) => void
+}) {
+  const byId = new Map(basics.map((b) => [b.id, b]))
+  const linked = value.map((id) => byId.get(id)).filter((b): b is Recipe => !!b)
+  const free = basics.filter((b) => !value.includes(b.id))
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-medium text-slate-700">Grundrezepte</legend>
+      {linked.length > 0 && (
+        <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+          {linked.map((b) => (
+            <li key={b.id} className="flex min-h-12 items-center gap-2 py-1 pr-1 pl-3">
+              <span aria-hidden="true">🥣</span>
+              <Link to={`/essen/gerichte/${b.id}`} className="min-w-0 flex-1 py-2">
+                <span className="block truncate font-medium text-brand-700">{b.title}</span>
+                {b.ingredients.length > 0 && (
+                  <span className="block truncate text-xs text-slate-500">{b.ingredients.map((i) => i.name).join(', ')}</span>
+                )}
+              </Link>
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((id) => id !== b.id))}
+                aria-label={`„${b.title}“ entfernen`}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-400 active:bg-slate-100"
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {basics.length === 0 ? (
+        <p className="text-xs text-slate-500">
+          Noch keine Grundrezepte. Unter Essen → 🥣 Grundrezepte legt ihr z. B. Saucen oder Dressings an und verknüpft sie dann hier.
+        </p>
+      ) : free.length > 0 ? (
+        <select
+          value=""
+          onChange={(e) => e.target.value && onChange([...value, e.target.value])}
+          aria-label="Grundrezept verknüpfen"
+          className="block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-700 outline-none focus:border-brand-600"
+        >
+          <option value="">＋ Grundrezept verknüpfen …</option>
+          {free.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.title}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {linked.length > 0 && <p className="text-xs text-slate-500">Ihre Zutaten kommen bei „Zutaten einkaufen“ mit dazu.</p>}
     </fieldset>
   )
 }
