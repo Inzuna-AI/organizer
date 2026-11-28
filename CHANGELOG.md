@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.13.2] – 2026-11-28
+
+### Neu
+- Raum-Symbol 📦 (Keller)
+
 ## [1.13.1] – 2026-11-28
 
 ### Geändert
