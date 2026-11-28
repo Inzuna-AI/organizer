@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.14.2] – 2026-11-28
+
+### Geändert
+- Essen, Tag planen: Die Auswahl ohne Gericht (Auswärts, Reste, Bestellen …) ist jetzt ein kleines Dropdown direkt unter dem Datum statt eines Bereichs ganz unten. „✏️ Eigener Text …“ öffnet ein Eingabefeld
+
 ## [1.14.1] – 2026-11-28
 
 ### Neu

@@ -378,7 +378,6 @@ export function MealDayPage() {
   const usage = useUsage(today)
   const { kinds, sides } = useCategories()
   const [filter, setFilter] = useState<RecipeFilter>(EMPTY_FILTER)
-  const [text, setText] = useState(meal && !meal.recipeId ? meal.text : '')
   const [note, setNote] = useState(meal?.note ?? '')
   // Vorschlag in der URL, damit er nach „Rezept ansehen“ und Zurück noch da ist
   const [params, setParams] = useSearchParams()
@@ -475,6 +474,8 @@ export function MealDayPage() {
         </section>
       )}
 
+      <NoDishRow key={date} current={meal && !meal.recipeId ? meal.text : ''} onChoose={(t) => choose(null, t)} />
+
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-500">{meal ? 'Etwas anderes wählen' : 'Gericht wählen'}</h3>
         <RecipeFilterBar filter={filter} onChange={setFilter} kinds={kinds} sides={sides} />
@@ -541,41 +542,68 @@ export function MealDayPage() {
         )}
       </section>
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-500">Oder ohne Gericht</h3>
-        <div className="flex flex-wrap gap-1.5">
+    </div>
+  )
+}
+
+const CUSTOM_TEXT = '__eigener-text__'
+
+/**
+ * Kleine Auswahl „ohne Gericht“ (Auswärts, Reste …) als Dropdown direkt unter dem Datum.
+ * Eine Schnellwahl plant den Tag sofort; „✏️ Eigener Text …“ zeigt ein Eingabefeld (bei eigenem Freitext gleich vorbelegt).
+ */
+function NoDishRow({ current, onChoose }: { current: string; onChoose: (text: string) => void }) {
+  const custom = !!current && !QUICK_TEXTS.includes(current)
+  const [editing, setEditing] = useState(custom)
+  const [text, setText] = useState(custom ? current : '')
+  const value = editing ? CUSTOM_TEXT : QUICK_TEXTS.includes(current) ? current : ''
+  return (
+    <section className="space-y-2">
+      <label className="flex items-center gap-2">
+        <span className="shrink-0 text-xs font-medium text-slate-500">Ohne Gericht:</span>
+        <select
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value
+            if (v === CUSTOM_TEXT) setEditing(true)
+            else if (v) onChoose(v)
+          }}
+          className={`block min-h-9 min-w-0 flex-1 rounded-xl border bg-white px-2.5 text-sm outline-none focus:border-brand-600 lg:max-w-xs lg:flex-none ${
+            value ? 'border-brand-600 text-slate-900' : 'border-slate-300 text-slate-500'
+          }`}
+        >
+          <option value="">Auswärts, Reste, Bestellen …</option>
           {QUICK_TEXTS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => choose(null, t)}
-              className="min-h-9 rounded-full border border-slate-300 bg-white px-3 text-sm text-slate-700 active:bg-slate-100"
-            >
+            <option key={t} value={t}>
               {t}
-            </button>
+            </option>
           ))}
-        </div>
+          <option value={CUSTOM_TEXT}>✏️ Eigener Text …</option>
+        </select>
+      </label>
+      {editing && (
         <form
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (text.trim()) choose(null, text)
+            if (text.trim()) onChoose(text)
           }}
         >
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Freitext, z. B. Pfannkuchen bei Oma"
-            aria-label="Freitext"
+            placeholder="z. B. Pfannkuchen bei Oma"
+            aria-label="Eigener Text"
+            autoFocus={!custom}
             enterKeyHint="done"
-            className="block min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand-600"
+            className="block min-h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand-600"
           />
           <Button type="submit" disabled={!text.trim()}>
             Übernehmen
           </Button>
         </form>
-      </section>
-    </div>
+      )}
+    </section>
   )
 }
 
