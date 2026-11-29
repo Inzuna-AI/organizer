@@ -3,6 +3,13 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.14.3] – 2026-11-29
+
+### Behoben
+- Essen: Verknüpfte Grundrezepte mit langem Namen standen im Gericht auf dem Handy über den Rand. Lange Namen brechen jetzt um
+- Zutatenfelder: Beim Ergänzen am Anfang eines ausgefüllten Felds sprang der Cursor nach dem ersten Buchstaben ans Ende
+- Zutatenfelder: Der erste Buchstabe wird nicht mehr zwangsweise groß geschrieben. Die Handy-Tastatur beginnt weiter groß, lässt sich aber auf klein umschalten
+
 ## [1.14.2] – 2026-11-28
 
 ### Geändert

@@ -617,7 +617,7 @@ Hinweise zur Umsetzung:
 ### Stundenplan (`v1.10.0`)
 - [x] Kalender mit Reitern „Kalender“ und „Stundenplan“ (gemeinsamer Baustein `components/ui/Tabs.tsx`, auch im Essensplaner)
 - [x] Stundenplan Mo–Fr, 9 Zeilen ab 8 Uhr, Spalten Uhrzeit, Lena, Christoph; Uhrzeiten und Spaltenköpfe voreingestellt, aber änderbar
-- [x] Essensplaner: Zutaten beginnen beim Tippen mit Großbuchstaben (`capitalizeFirst`)
+- [x] Essensplaner: Zutaten beginnen beim Tippen mit Großbuchstaben (seit v1.14.3 nur per `autoCapitalize` der Handy-Tastatur, kein erzwungenes Umschreiben: das ließ den Cursor ans Ende springen und verhinderte Kleinschreibung)
 
 Hinweise zur Umsetzung:
 - Feature `timetable` (Logik `utils.ts`, `setCell` in `store.ts`, Ansicht `TimetableView`). Die Reiter stecken in `CalendarSection` in `App.tsx`, damit FullCalendar nur beim Reiter „Kalender“ geladen wird. `?ansicht=stundenplan` wählt den Stundenplan.

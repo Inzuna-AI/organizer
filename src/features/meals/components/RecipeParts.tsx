@@ -6,7 +6,6 @@ import { Chip } from '@/components/ui/Chip'
 import { recipeActions } from '../store'
 import {
   activeFilterCount,
-  capitalizeFirst,
   EFFORT_LABELS,
   kindIcon,
   lastEatenLabel,
@@ -390,7 +389,8 @@ export function IngredientEditor({ items, onChange }: { items: Ingredient[]; onC
               <input
                 ref={register(`${i.id}:name`)}
                 value={i.name}
-                onChange={(e) => update(i.id, { name: capitalizeFirst(e.target.value) })}
+                onChange={(e) => update(i.id, { name: e.target.value })}
+                // Handy-Tastatur beginnt groß, man kann aber umschalten (kein Zwang, der Cursor bleibt, wo er ist)
                 autoCapitalize="sentences"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -456,7 +456,8 @@ export function BasicLinker({
   const linked = value.map((id) => byId.get(id)).filter((b): b is Recipe => !!b)
   const free = basics.filter((b) => !value.includes(b.id))
   return (
-    <fieldset className="space-y-2">
+    // min-w-0: ein fieldset ist sonst mindestens so breit wie sein längster Inhalt (lange Namen standen über)
+    <fieldset className="min-w-0 space-y-2">
       <legend className="mb-2 text-sm font-medium text-slate-700">Grundrezepte</legend>
       {linked.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
@@ -464,7 +465,7 @@ export function BasicLinker({
             <li key={b.id} className="flex min-h-12 items-center gap-2 py-1 pr-1 pl-3">
               <span aria-hidden="true">🥣</span>
               <Link to={`/essen/gerichte/${b.id}`} className="min-w-0 flex-1 py-2">
-                <span className="block truncate font-medium text-brand-700">{b.title}</span>
+                <span className="block font-medium break-words text-brand-700">{b.title}</span>
                 {b.ingredients.length > 0 && (
                   <span className="block truncate text-xs text-slate-500">{b.ingredients.map((i) => i.name).join(', ')}</span>
                 )}
