@@ -62,6 +62,20 @@ export interface Task extends BaseRecord {
    * startAt ist dann der erste Tag des Zeitraums (Montag bzw. Monats-/Quartals-/Halbjahres-/Jahresanfang, ganztägig), siehe lib/periods.ts.
    */
   period?: 'week' | 'month' | 'quarter' | 'half' | 'year' | null
+  /**
+   * Zeitraum-Aufgabe „für heute vorgenommen“ (seit v1.15.0, optional): gilt nur am Tag `date`,
+   * danach verfällt es still. Bei Serien nur für den Zeitraum `occurrenceDate`. Fehlt/null = nicht vorgenommen.
+   */
+  plannedFor?: PlannedFor | null
+}
+
+export interface PlannedFor {
+  /** Tag, für den die Aufgabe vorgenommen ist (JJJJ-MM-TT) */
+  date: string
+  /** wer sie sich vorgenommen hat */
+  personId: string | null
+  /** bei Serien: erster Tag des Zeitraums; sonst null */
+  occurrenceDate: string | null
 }
 
 export interface Occurrence extends BaseRecord {

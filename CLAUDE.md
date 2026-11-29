@@ -176,6 +176,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
   - `recipes[]`: `title`, `ingredients` (`[{ id, name, quantity }]`, Menge als Text), `note`, `link`, `speed` und `effort` (`1` | `2` | `3` | `null` = schnell/leicht … dauert/aufwendig), `side` (Sättigungsbeilage) und `kind` (Fleisch, Fisch, vegetarisch …) als Text oder `null`, `favorite`, optional `soon` (Merkliste „Bald mal wieder“: ISO-Zeitpunkt des Merkens, fehlt/`null` = nicht gemerkt). Seit v1.14.0 optional `basic: true` = Grundrezept (Sauce, Dressing …; Art, Beilage, Bewertung, Merkliste immer leer) und bei Gerichten `basicIds` (verknüpfte Grundrezepte). Fehlt = Gericht ohne Verknüpfungen.
   - `meals[]`: nur Mittagessen. `id` deterministisch `mittag:<JJJJ-MM-TT>`, `date`, `recipeId` (oder `null`) bzw. Freitext `text`, `note`. „Nichts geplant“ = Tombstone.
 - `timetable` (Stundenplan, seit v1.10.0, kein Schema-Wechsel, fehlt in älteren Dateien): ein Datensatz pro beschriftetem Feld, `day` (`1`–`5` = Mo–Fr, `null` = für alle Tage), `row` (`0`–`8` = 8 bis 16 Uhr, `-1` = Spaltenkopf), `column` (`time` | `a` | `b`), `text`. `id` deterministisch `stundenplan:<tag|alle>:<zeile|kopf>:<spalte>`. Leer oder wie voreingestellt = Tombstone. Ohne Personenbezug (Spaltenköpfe sind nur Text).
+- `tasks[].plannedFor` (optional, seit v1.15.0): `{ date, personId, occurrenceDate }` = Zeitraum-Aufgabe „für heute vorgenommen“. Gilt nur am Tag `date` (danach verfällt es still), bei Serien nur für den Zeitraum `occurrenceDate`. Fehlt/`null` = nicht vorgenommen. Nicht in `WATCHED` (kein Push).
 - `shoppingItems[].later` (optional, seit v1.7.0): `true` = liegt unter „Nächster Einkauf“. Fehlt/`false` = aktuelle Liste.
 - `tasks[].period` (optional, seit v1.4.0): `week` | `month` | `quarter` | `half` | `year` = Aufgabe mit Zeitraum statt festem Tag. `startAt` ist dann der erste Tag des Zeitraums (ganztägig), eine Serie hat `FREQ=WEEKLY;BYDAY=MO` bzw. `FREQ=MONTHLY;INTERVAL=<Monate>`. Fehlt/`null` = fester Tag.
 - `devices[].notify.dueReminder`: Erinnerungen auf diesem Gerät an/aus. `dueReminderMinutesBefore` wird seit v1.3.0 nicht mehr verwendet. `quietHours` kann `null` sein (keine Ruhezeiten).
@@ -577,6 +578,15 @@ Hinweise zur Umsetzung:
 - Einkauf: `splitItems` liefert `{open, later, checked}`; `nextOpenSortOrder(items, listId, later)` zählt getrennt. `planAdd`: gleicher Name unter „Nächster Einkauf“ wird zurückgeholt (bzw. `exists`, wenn ebenfalls für später). `suggest` bevorzugt zurückgestellte (`later: true`, `reopenId`); Auswählen holt sie immer auf die aktuelle Liste. Store: `setLater`, `allNow`, `add(..., later)`. Abhaken/Haken entfernen setzt `later: false`.
 - Push: Zurückgestellte und direkt für später angelegte Artikel lösen nichts aus; Zurückholen zählt als neuer Artikel.
 - Zeitraum-Erinnerungen: Logik in `lib/periods.ts` (`PERIOD_REMINDERS`, `parsePeriodReminder`, `normalizePeriodReminders`, `periodReminderDate`, `activePeriod`, `daysLeft`). Start = erster Tag (Jahr: 2. Januar). Ende = Woche Freitag, Monat Ende − 6, Quartal Ende − 13, Halbjahr/Jahr erster Tag des letzten Monats; nur wenn offen. In `notify/reminders.ts` als `myPeriodTasks` (Fenster −15/+30 Min., Schlüssel `r|<gerät>|<task>|<von>|<code>`), an die aktuell zuständige Person (Rotation). Formular: `PeriodReminderField`. Bestehende Zeitraum-Aufgaben haben erst nach Bearbeiten Erinnerungen.
+
+### Zeitraum-Aufgaben für heute vornehmen (`v1.15.0`)
+- [x] Wischen nach rechts an einer laufenden Zeitraum-Aufgabe (Aufgaben → Zeitraum, Heute) = für heute vornehmen bzw. zurücknehmen; am PC (Maus) stattdessen 📌-Knopf in der Zeile
+- [x] Vorgenommene stehen in Heute unter „Aufgaben heute“ (nicht mehr unter „Im Zeitraum“/„Überfällig“), in der Zeitraum-Liste mit „📌 Heute vorgenommen“ bzw. „📌 Lena: heute“
+- [x] Turnus an Zeitraum-Aufgaben in der Zeile („↻ Jede Woche“, `describePeriodRepeat`)
+
+Hinweise zur Umsetzung:
+- Logik in `features/tasks/utils.ts`: `canPlanToday` (offen, Zeitraum hat begonnen), `plannedToday` (Datum = heute und gleicher Serien-Zeitraum), `todayBuckets` (bei „Meine“ nur selbst Vorgenommenes, das der anderen Person bleibt im Zeitraum). Aktion `taskActions.setPlannedToday`. Wischen und Knopf in `TaskItem` (motion-Drag, nicht bei Maus = `useMouse`).
+- Erledigt bleibt das Feld stehen; beim Wieder-Öffnen am selben Tag ist die Aufgabe wieder vorgenommen. Alte Werte werden nicht aufgeräumt (sie gelten nur am Tag `date`).
 
 ### Notizen und Feiertage (`v1.8.0`)
 - [x] Notizen: eigener Punkt in der unteren Leiste, Zettel mit Titel, Text, optionalen Punkten zum Abhaken, Farbe, Anheften

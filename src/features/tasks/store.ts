@@ -214,6 +214,20 @@ export const taskActions = {
     })
   },
 
+  /**
+   * Zeitraum-Aufgabe für heute vornehmen bzw. das zurücknehmen. Kein fester Termin:
+   * Wird sie heute nicht erledigt, steht sie morgen wieder ganz normal im Zeitraum.
+   */
+  setPlannedToday(t: TaskInstance, plan: boolean) {
+    const me = currentPersonId()
+    updateData((d) => ({
+      ...d,
+      tasks: updateById<Task>(d.tasks, t.id, me, {
+        plannedFor: plan ? { date: berlinDateString(), personId: me, occurrenceDate: t.occurrenceDate ?? null } : null,
+      }),
+    }))
+  },
+
   toggleChecklistItem(taskId: string, itemId: string) {
     const me = currentPersonId()
     updateData((d) => ({

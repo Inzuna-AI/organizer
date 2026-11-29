@@ -3,6 +3,15 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.15.0] – 2026-11-29
+
+### Neu
+- Zeitraum-Aufgaben für heute vornehmen: Nach rechts wischen (am PC: 📌 rechts an der Aufgabe), dann steht die Aufgabe unter „Aufgaben heute“, ohne festen Termin. Wird sie nicht abgehakt, steht sie am nächsten Tag wieder ganz normal im Zeitraum. Nochmal wischen nimmt es zurück
+- Wird zwischen den Geräten abgeglichen: Die andere Person sieht an der Aufgabe „📌 Name: heute“
+
+### Geändert
+- Zeitraum-Aufgaben zeigen ihren Turnus an, z. B. „↻ Jede Woche“ oder „↻ Alle 3 Monate“
+
 ## [1.14.3] – 2026-11-29
 
 ### Behoben

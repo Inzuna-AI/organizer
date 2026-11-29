@@ -15,6 +15,8 @@ import {
   taskTime,
   todayBuckets,
   listInstances,
+  canPlanToday,
+  plannedToday,
   upsertOccurrence,
   type TaskInput,
 } from './utils'
@@ -263,6 +265,56 @@ describe('Aufgaben mit Zeitraum', () => {
     // Am Montag der Woche erscheint die Aufgabe nicht unter „Aufgaben heute“
     const monday = todayBuckets(all, '2026-11-16', { mineOnly: false, meId: null }, sameDay)
     expect(monday.today.map((t) => t.title)).toEqual([])
+  })
+
+  it('für heute vorgenommen: unter „Aufgaben heute“, morgen wieder normal im Zeitraum', () => {
+    const plan = (personId: string, occurrenceDate: string | null = null, date = TODAY) => ({ date, personId, occurrenceDate })
+    const list = listInstances(
+      [
+        { ...week, plannedFor: plan('ich') },
+        { ...month, plannedFor: plan('lena') },
+        { ...series, plannedFor: plan('ich', '2026-11-16') },
+        { ...past, plannedFor: plan('ich') },
+        nextMonth,
+        fixed,
+      ],
+      [],
+      TODAY,
+    )
+    const f = { mineOnly: false, meId: 'ich' }
+    const b = todayBuckets(list, TODAY, f, sameDay)
+    expect(b.today.map((t) => t.title).sort()).toEqual(['Altpapier', 'Bad', 'Fenster', 'Keller', 'Müll'])
+    expect(b.period).toEqual([])
+    expect(b.overdue).toEqual([])
+
+    // „Meine“: nur selbst Vorgenommenes (auch ohne Zuständigkeit); das von Lena bleibt im Zeitraum
+    const mine = todayBuckets(
+      list.map((t) => ({ ...t, assigneeIds: t.title === 'Keller' ? ['ich'] : t.assigneeIds })),
+      TODAY,
+      { mineOnly: true, meId: 'ich' },
+      sameDay,
+    )
+    expect(mine.today.map((t) => t.title).sort()).toEqual(['Altpapier', 'Bad', 'Fenster'])
+    expect(mine.period.map((t) => t.title)).toEqual(['Keller'])
+
+    // Am nächsten Tag verfällt das Vornehmen still
+    const tomorrow = todayBuckets(list, '2026-11-20', f, sameDay)
+    expect(tomorrow.today.map((t) => t.title)).toEqual([])
+    expect(tomorrow.period.map((t) => t.title)).toEqual(['Bad', 'Fenster', 'Keller'])
+
+    // Erledigt = nicht mehr vorgenommen, nur noch unter „Erledigt heute“
+    const done = { ...list.find((t) => t.title === 'Fenster')!, status: 'done' as const, completedAt: `${TODAY}T10:00:00Z` }
+    const d = todayBuckets([done], TODAY, f, sameDay)
+    expect(d.today).toEqual([])
+    expect(d.doneToday.map((t) => t.title)).toEqual(['Fenster'])
+  })
+
+  it('vornehmen gilt nur für den gewählten Zeitraum einer Serie und nur für laufende Zeiträume', () => {
+    const bad = listInstances([{ ...series, plannedFor: { date: TODAY, personId: 'ich', occurrenceDate: '2026-11-09' } }], [], TODAY)[0]
+    expect(plannedToday(bad, TODAY)).toBe(false)
+    expect(canPlanToday(bad, TODAY)).toBe(true)
+    expect(canPlanToday(listInstances([nextMonth], [], TODAY)[0], TODAY)).toBe(false)
+    expect(canPlanToday(listInstances([fixed], [], TODAY)[0], TODAY)).toBe(false)
   })
 
   it('Auswahl im Formular', () => {

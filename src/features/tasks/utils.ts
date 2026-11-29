@@ -340,6 +340,19 @@ export function periodChoices(unit: PeriodUnit, today: string, count: number): A
   return out
 }
 
+// ---------- Für heute vornehmen (Zeitraum-Aufgaben) ----------
+
+/** Lässt sich die Aufgabe für heute vornehmen? Offene Zeitraum-Aufgabe, deren Zeitraum schon läuft (oder vorbei ist). */
+export function canPlanToday(t: TaskInstance, today: string): boolean {
+  return !t.deleted && t.status === 'open' && periodStarted(t, today)
+}
+
+/** Ist genau dieser Zeitraum für heute vorgenommen? Gestern Vorgenommenes zählt nicht mehr. */
+export function plannedToday(t: TaskInstance, today: string): boolean {
+  const p = t.plannedFor
+  return !!p && isPeriodTask(t) && p.date === today && (p.occurrenceDate ?? null) === (t.occurrenceDate ?? null)
+}
+
 // ---------- Heute-Ansicht ----------
 
 export interface TodayBuckets {
@@ -363,10 +376,15 @@ export function todayBuckets(
   const relevant = tasks.filter((t) => matchesFilter(t, filter))
   const open = relevant.filter((t) => t.status === 'open')
   const tomorrow = addDays(today, 1)
+  // Für heute vorgenommene Zeitraum-Aufgaben stehen unter „Aufgaben heute“: bei „Meine“ die eigenen
+  // (auch wenn jemand anderes zuständig ist), bei „Alle“ alle. Vorgenommene der anderen Person bleiben im Zeitraum.
+  const plannedHere = (t: TaskInstance) =>
+    plannedToday(t, today) && (!f.mineOnly || (!!f.meId && t.plannedFor?.personId === f.meId))
+  const planned = tasks.filter((t) => !t.deleted && t.status === 'open' && plannedHere(t))
   return {
-    overdue: sortTasks(open.filter((t) => isOverdue(t, today))),
-    today: sortTasks(open.filter((t) => !isPeriodTask(t) && taskDate(t) === today)),
-    period: sortByPeriodEnd(open.filter((t) => periodStarted(t, today) && !isOverdue(t, today))),
+    overdue: sortTasks(open.filter((t) => isOverdue(t, today) && !plannedHere(t))),
+    today: sortTasks([...open.filter((t) => !isPeriodTask(t) && taskDate(t) === today), ...planned]),
+    period: sortByPeriodEnd(open.filter((t) => periodStarted(t, today) && !isOverdue(t, today) && !plannedHere(t))),
     doneToday: sortDone(
       relevant.filter(
         (t) =>
