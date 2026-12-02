@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { ShoppingItem } from '@/types/data'
 import { suggest, type Suggestion } from '../utils'
 
@@ -23,6 +23,8 @@ export function AddItemInput({ listId, items, later, onLaterChange, onAdd }: Pro
   const [details, setDetails] = useState(false)
   const [focused, setFocused] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
+  const blurTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(blurTimer.current), [])
 
   const suggestions = useMemo(() => (listId ? suggest(items, listId, name) : []), [items, listId, name])
   const showSuggestions = focused && suggestions.length > 0
@@ -56,8 +58,15 @@ export function AddItemInput({ listId, items, later, onLaterChange, onAdd }: Pro
           aria-label="Artikel"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => {
+            window.clearTimeout(blurTimer.current)
+            setFocused(true)
+          }}
+          // Verzögert ausblenden: Auf dem Handy verliert das Feld beim Antippen eines Vorschlags
+          // den Fokus, bevor der Klick ankommt. Ohne Verzögerung wäre die Liste dann schon weg.
+          onBlur={() => {
+            blurTimer.current = window.setTimeout(() => setFocused(false), 250)
+          }}
           enterKeyHint="enter"
           autoComplete="off"
           autoCapitalize="sentences"

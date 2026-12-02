@@ -3,6 +3,12 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.15.1] – 2026-12-02
+
+### Behoben
+- Einkauf: Vorschläge beim Tippen ließen sich auf dem Handy nicht antippen (die Liste verschwand, bevor der Tipp ankam)
+- Benachrichtigungen: „Wird aktiviert …“ blieb auf manchen Android-Handys für immer stehen. Antwortet die Berechtigungsabfrage oder der Push-Dienst nicht, erscheint jetzt nach kurzer Zeit ein Hinweis, was zu prüfen ist
+
 ## [1.15.0] – 2026-11-29
 
 ### Neu

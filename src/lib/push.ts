@@ -53,11 +53,35 @@ function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array): boolean {
   return x.length === b.length && x.every((v, i) => v === b[i])
 }
 
-async function registration(): Promise<ServiceWorkerRegistration> {
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error('Der Service Worker ist nicht bereit. Bitte die App neu laden.')), 10_000),
+/** Bricht nach `ms` mit `message` ab, damit „Wird aktiviert …“ nicht ewig stehen bleibt. */
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+function registration(): Promise<ServiceWorkerRegistration> {
+  return withTimeout(
+    navigator.serviceWorker.ready,
+    10_000,
+    'Der Service Worker ist nicht bereit. Bitte die App neu laden.',
   )
-  return Promise.race([navigator.serviceWorker.ready, timeout])
+}
+
+/**
+ * Berechtigung anfragen. Chrome auf Android zeigt die Abfrage manchmal nur „leise“ (kleine Glocke
+ * bzw. Leiste unten) oder gar nicht; dann bleibt das Promise offen.
+ */
+function requestPermission(): Promise<NotificationPermission> {
+  if (Notification.permission !== 'default') return Promise.resolve(Notification.permission)
+  return withTimeout(
+    Notification.requestPermission(),
+    30_000,
+    'Es kam keine Abfrage zur Berechtigung. Bitte in Chrome bei dieser Seite Benachrichtigungen erlauben ' +
+      '(⋮ → Einstellungen → Website-Einstellungen → Benachrichtigungen) und es dann noch einmal versuchen.',
+  )
 }
 
 function toData(sub: PushSubscription): SubscriptionData {
@@ -70,7 +94,7 @@ function toData(sub: PushSubscription): SubscriptionData {
  * sonst lehnt iOS die Anfrage ab.
  */
 export async function subscribe(): Promise<SubscriptionData> {
-  const result = await Notification.requestPermission()
+  const result = await requestPermission()
   if (result !== 'granted') {
     throw new Error(
       result === 'denied'
@@ -83,10 +107,15 @@ export async function subscribe(): Promise<SubscriptionData> {
   let sub = await reg.pushManager.getSubscription()
   // Anmeldung mit einem alten Schlüssel ersetzen
   if (sub && !sameKey(sub.options.applicationServerKey, key)) {
-    await sub.unsubscribe()
+    await withTimeout(sub.unsubscribe(), 10_000, 'Die alte Anmeldung ließ sich nicht entfernen. Bitte noch einmal versuchen.')
     sub = null
   }
-  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  sub ??= await withTimeout(
+    reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }),
+    20_000,
+    'Die Anmeldung beim Push-Dienst antwortet nicht. Bitte prüfen, ob Chrome in den Android-Einstellungen ' +
+      'Benachrichtigungen senden darf und der Energiesparmodus aus ist, dann noch einmal versuchen.',
+  )
   return toData(sub)
 }
 
