@@ -183,8 +183,6 @@ export function TodayPage() {
         </div>
       </div>
 
-      <TaskSortChips value={sort} onChange={setSort} />
-
       {(holidayToday || holidayTomorrow) && (
         <p
           role="note"
@@ -207,6 +205,8 @@ export function TodayPage() {
           </div>
         ))}
       </div>
+
+      <TaskSortChips value={sort} onChange={setSort} />
 
       <div className="flex justify-center">
         <button

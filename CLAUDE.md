@@ -595,7 +595,7 @@ Hinweise zur Umsetzung:
 - [x] Push-Berechtigung in Samsung Internet
 
 Hinweise zur Umsetzung:
-- Sortierung: `applySort` in `features/tasks/utils.ts` (stabil, nach `filterTasks`; Raum-/Personenreihenfolge aus `useRooms`/`usePersons`, ohne Raum/Person/Dauer hinten). Baustein `useTaskSort(prefKey)` + `TaskSortChips` in `features/tasks/components/TaskSort.tsx` (über `index.ts` exportiert); Heute sortiert damit Überfällig, Aufgaben heute, Im Zeitraum und Erledigt heute.
+- Sortierung: `applySort` in `features/tasks/utils.ts` (stabil, nach `filterTasks`; Raum-/Personenreihenfolge aus `useRooms`/`usePersons`, ohne Raum/Person/Dauer hinten). Baustein `useTaskSort(prefKey)` + `TaskSortChips` in `features/tasks/components/TaskSort.tsx` (über `index.ts` exportiert); Heute sortiert damit Überfällig, Aufgaben heute, Im Zeitraum und Erledigt heute. Platz (seit v1.16.1): in Heute ganz unten über „Reihenfolge anpassen“, in Aufgaben stehen Filter (Personen, dann Räume) und Sortierung unter der Liste.
 - Kinder: `lib/persons.ts` (`sharedPersonIds`, `concernsMe`), Hook `useSharedPersonIds` im Feature `persons`. `TaskFilter.shared`, `involves(e, meId, shared)`. „Dir zugewiesen“ gilt weiter nur für die eigene Person; Aufgaben des Kindes kommen als neu/geändert/erledigt.
 - Push: `requestPermission` in `lib/push.ts` nutzt Callback- und Promise-Form und fragt `Notification.permission` alle 500 ms ab; Hinweistext je nach Browser (`isSamsungInternet`, `permissionHelp`).
 

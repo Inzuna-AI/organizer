@@ -3,6 +3,12 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.16.1] – 2026-12-03
+
+### Geändert
+- Heute: Die Sortierung steht jetzt ganz unten, direkt über „Reihenfolge anpassen“
+- Aufgaben: Filter nach Personen und Räumen sowie die Sortierung stehen jetzt unter den Aufgaben
+
 ## [1.16.0] – 2026-12-03
 
 ### Neu

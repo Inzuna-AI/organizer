@@ -99,10 +99,6 @@ export function TasksPage() {
         ))}
       </div>
 
-      <TaskFilters value={filter} onChange={setFilter} />
-
-      <TaskSortChips value={sort} onChange={setSort} />
-
       {list.length === 0 ? (
         <div className="py-10 text-center text-sm text-slate-500">
           <p>{EMPTY_TEXT[view]}</p>
@@ -132,6 +128,12 @@ export function TasksPage() {
           ))}
         </ul>
       )}
+
+      {/* Filter (Personen, Räume) und Sortierung unter der Liste */}
+      <div className="space-y-2 border-t border-slate-200 pt-4 pb-16 lg:pb-0">
+        <TaskFilters value={filter} onChange={setFilter} />
+        <TaskSortChips value={sort} onChange={setSort} />
+      </div>
 
       <Fab
         to={view === 'inbox' ? '/aufgaben/neu?inbox=1' : view === 'period' ? '/aufgaben/neu?zeitraum=1' : '/aufgaben/neu'}
