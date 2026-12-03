@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@/types/data'
 import {
+  applySort,
   buildStartAt,
   checklistProgress,
   createTask,
@@ -154,6 +155,45 @@ describe('todayBuckets', () => {
     const mine = todayBuckets(tasks, TODAY, { mineOnly: true, meId: 'ich' }, sameDay)
     expect(mine.overdue).toEqual([])
     expect(mine.today.map((t) => t.id)).toEqual(['today'])
+  })
+
+  it('Aufgaben eines Kindes zählen bei „Meine“ für alle', () => {
+    const tasks = [
+      task({ id: 'kind', startAt: '2026-11-19', assigneeIds: ['erina'] }),
+      task({ id: 'lena', startAt: '2026-11-19', assigneeIds: ['lena'] }),
+    ]
+    const ohne = todayBuckets(tasks, TODAY, { mineOnly: true, meId: 'ich' }, sameDay)
+    expect(ohne.today).toEqual([])
+    const mit = todayBuckets(tasks, TODAY, { mineOnly: true, meId: 'ich', shared: ['erina'] }, sameDay)
+    expect(mit.today.map((t) => t.id)).toEqual(['kind'])
+  })
+})
+
+describe('applySort', () => {
+  const ctx = {
+    roomOrder: new Map([
+      ['kueche', 0],
+      ['bad', 1],
+    ]),
+    personOrder: new Map([
+      ['ich', 0],
+      ['lena', 1],
+    ]),
+  }
+  const list = [
+    task({ id: 'a', roomId: 'bad', assigneeIds: ['lena'], durationMin: 30 }),
+    task({ id: 'b', roomId: null, assigneeIds: [], durationMin: null }),
+    task({ id: 'c', roomId: 'kueche', assigneeIds: ['lena', 'ich'], durationMin: 10 }),
+    task({ id: 'd', roomId: 'bad', assigneeIds: ['ich'], durationMin: 60 }),
+  ]
+  const ids = (s: Parameters<typeof applySort>[1]) => applySort(list, s, ctx).map((t) => t.id)
+
+  it('Standard lässt die Reihenfolge', () => expect(ids('standard')).toEqual(['a', 'b', 'c', 'd']))
+  it('nach Raum, stabil, ohne Raum hinten', () => expect(ids('room')).toEqual(['c', 'a', 'd', 'b']))
+  it('nach Person (erste in der Reihenfolge), ohne hinten', () => expect(ids('person')).toEqual(['c', 'd', 'a', 'b']))
+  it('nach Dauer, ohne Dauer hinten', () => {
+    expect(ids('short')).toEqual(['c', 'a', 'd', 'b'])
+    expect(ids('long')).toEqual(['d', 'a', 'c', 'b'])
   })
 })
 

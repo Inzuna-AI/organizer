@@ -11,10 +11,11 @@ import { SelectField } from '@/components/ui/Field'
 import { Fab } from '@/components/ui/Fab'
 import { useGoBack } from '@/components/layout/useGoBack'
 import { useAppStore } from '@/store'
-import { usePersonMap, usePersons } from '@/features/persons'
+import { usePersonMap, usePersons, useSharedPersonIds } from '@/features/persons'
 import { taskActions, useOccurrences, useTask, useTaskInstance, useTaskInstances } from './store'
 import { TaskFilters, type FilterValue } from './components/TaskFilters'
 import { TaskForm } from './components/TaskForm'
+import { TaskSortChips, useTaskSort } from './components/TaskSort'
 import { TaskItem } from './components/TaskItem'
 import {
   filterTasks,
@@ -56,9 +57,12 @@ export function TasksPage() {
     savePref('taskFilter', f)
   }
 
+  const shared = useSharedPersonIds()
+  const { sort, setSort, sortList } = useTaskSort('taskSort')
+
   const today = berlinDateString()
-  const fullFilter = { ...filter, meId }
-  const list = useMemo(() => filterTasks(tasks, { ...fullFilter, view }), [tasks, view, fullFilter.roomId, fullFilter.personId, fullFilter.mineOnly, meId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fullFilter = { ...filter, meId, shared }
+  const list = useMemo(() => filterTasks(tasks, { ...fullFilter, view }), [tasks, view, fullFilter.roomId, fullFilter.personId, fullFilter.mineOnly, meId, shared]) // eslint-disable-line react-hooks/exhaustive-deps
   const counts = useMemo(() => {
     const c: Record<TaskView, number> = { planned: 0, period: 0, inbox: 0, done: 0 }
     for (const t of tasks) {
@@ -66,9 +70,13 @@ export function TasksPage() {
       for (const v of VIEWS) if (inView(t, v.key)) c[v.key]++
     }
     return c
-  }, [tasks, fullFilter.roomId, fullFilter.personId, fullFilter.mineOnly, meId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tasks, fullFilter.roomId, fullFilter.personId, fullFilter.mineOnly, meId, shared]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const groups = view === 'planned' ? groupByDay(list, today) : view === 'period' ? groupByPeriod(list, today) : null
+  // Gruppen (Tag bzw. Zeitraum) bleiben, sortiert wird innerhalb jeder Gruppe
+  const groups = (view === 'planned' ? groupByDay(list, today) : view === 'period' ? groupByPeriod(list, today) : null)?.map(
+    (g) => ({ ...g, tasks: sortList(g.tasks) }),
+  )
+  const sorted = sortList(list)
   const filterActive = !!(filter.roomId || filter.personId || filter.mineOnly)
 
   return (
@@ -92,6 +100,8 @@ export function TasksPage() {
       </div>
 
       <TaskFilters value={filter} onChange={setFilter} />
+
+      <TaskSortChips value={sort} onChange={setSort} />
 
       {list.length === 0 ? (
         <div className="py-10 text-center text-sm text-slate-500">
@@ -117,7 +127,7 @@ export function TasksPage() {
         ))
       ) : (
         <ul className="space-y-2">
-          {list.map((t) => (
+          {sorted.map((t) => (
             <TaskItem key={instanceKey(t)} task={t} showDate />
           ))}
         </ul>

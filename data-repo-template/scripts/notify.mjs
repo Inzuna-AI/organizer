@@ -3345,6 +3345,14 @@ function berlinDateString(d = /* @__PURE__ */ new Date()) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+// src/lib/persons.ts
+function sharedPersonIds(persons) {
+  return (persons ?? []).filter((p) => !p.deleted && p.child).map((p) => p.id);
+}
+function concernsMe(ids, meId, shared = []) {
+  return !!meId && ids.includes(meId) || ids.some((id) => shared.includes(id));
+}
+
 // src/lib/recurrence.ts
 var import_rrule = __toESM(require_rrule(), 1);
 var CODES = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
@@ -3695,8 +3703,8 @@ function compareInstances(a, b) {
   if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
   return a.startAt < b.startAt ? -1 : a.startAt > b.startAt ? 1 : 0;
 }
-function involves(e, personId) {
-  return e.personIds.length === 0 || !!personId && e.personIds.includes(personId);
+function involves(e, personId, shared = []) {
+  return e.personIds.length === 0 || concernsMe(e.personIds, personId, shared);
 }
 
 // src/lib/periods.ts
@@ -3942,7 +3950,7 @@ function currentAssignees(t, occurrences, today) {
 function relevant(device, roomId, assigneeIds, opts = {}) {
   const n = device.notify;
   if (n.rooms.length > 0 && (!roomId || !n.rooms.includes(roomId))) return false;
-  const mine2 = assigneeIds.includes(device.personId);
+  const mine2 = concernsMe(assigneeIds, device.personId, opts.shared);
   if (opts.mineOrUnassigned) return mine2 || !n.onlyMyTasks && assigneeIds.length === 0;
   return !n.onlyMyTasks || mine2;
 }
@@ -4138,7 +4146,7 @@ function dedupe(events) {
     return true;
   });
 }
-function eventsForDevice(device, events) {
+function eventsForDevice(device, events, shared = []) {
   const n = device.notify;
   const me = device.personId;
   const picked = events.filter((e) => {
@@ -4151,14 +4159,14 @@ function eventsForDevice(device, events) {
       case "assigned":
         return n.assignedToMe && e.assignee === me && relevant(device, e.roomId, [me]);
       case "newTask":
-        return n.newTask && relevant(device, e.roomId, e.assigneeIds);
+        return n.newTask && relevant(device, e.roomId, e.assigneeIds, { shared });
       case "completed":
-        return n.completedByOther && relevant(device, e.roomId, e.assigneeIds);
+        return n.completedByOther && relevant(device, e.roomId, e.assigneeIds, { shared });
       case "changed":
-        return n.changedOrMoved && relevant(device, e.roomId, e.assigneeIds);
+        return n.changedOrMoved && relevant(device, e.roomId, e.assigneeIds, { shared });
       case "newEvent":
       case "changedEvent":
-        return (n.newEvent ?? true) && involves({ personIds: e.assigneeIds }, me);
+        return (n.newEvent ?? true) && involves({ personIds: e.assigneeIds }, me, shared);
     }
   });
   const assigned = new Set(picked.filter((e) => e.kind === "assigned").map((e) => e.taskId));
@@ -4239,8 +4247,9 @@ function composeMessage(events, data) {
 function changeMessages(prev, next, today) {
   const events = detectChanges(prev, next, today);
   const out = [];
+  const shared = sharedPersonIds(next.persons);
   for (const device of activeDevices(next)) {
-    const payload = composeMessage(eventsForDevice(device, events), next);
+    const payload = composeMessage(eventsForDevice(device, events, shared), next);
     if (payload) out.push({ device, payload });
   }
   return out;
@@ -4277,7 +4286,7 @@ var EARLY_MS = 15 * 6e4;
 var LATE_MS = 30 * 6e4;
 var MAX_DAYS_BEFORE = 7;
 var SUMMARY_WINDOW_MIN = 180;
-var mine = (device) => (s) => s.status === "open" && relevant(device, s.task.roomId, s.assigneeIds, { mineOrUnassigned: true });
+var mine = (device, shared) => (s) => s.status === "open" && relevant(device, s.task.roomId, s.assigneeIds, { mineOrUnassigned: true, shared });
 function reminderKey(device, s) {
   return `r|${device.id}|${s.task.id}|${s.startAt}`;
 }
@@ -4289,7 +4298,7 @@ function dueReminder(data, device, now, state) {
   const until = addDays(today, MAX_DAYS_BEFORE);
   const candidates = [
     ...myEvents(data, device, today, until),
-    ...slotsBetween(data, today, until).filter(mine(device)).map((s) => ({
+    ...slotsBetween(data, today, until).filter(mine(device, sharedPersonIds(data.persons))).map((s) => ({
       kind: "task",
       key: reminderKey(device, s),
       title: s.task.title,
@@ -4344,10 +4353,11 @@ function dueReminder(data, device, now, state) {
 }
 function myPeriodTasks(data, device, today) {
   const out = [];
+  const shared = sharedPersonIds(data.persons);
   for (const t of data.tasks) {
     if (t.deleted || !t.period || !t.reminderTimes?.some((c) => parsePeriodReminder(c))) continue;
     const p = activePeriod(t, data.occurrences, today);
-    if (!p || !relevant(device, t.roomId, p.assigneeIds, { mineOrUnassigned: true })) continue;
+    if (!p || !relevant(device, t.roomId, p.assigneeIds, { mineOrUnassigned: true, shared })) continue;
     const checks = [];
     let label = "";
     for (const code of t.reminderTimes) {
@@ -4382,7 +4392,8 @@ function fixedReminderWindow(startAt, code) {
   return { from: at - EARLY_MS, until: at + LATE_MS };
 }
 function myEvents(data, device, from, to) {
-  return eventsBetween(data.events ?? [], from, to).filter((i) => i.startAt.slice(0, 10) >= from && involves(i.event, device.personId)).map((i) => ({
+  const shared = sharedPersonIds(data.persons);
+  return eventsBetween(data.events ?? [], from, to).filter((i) => i.startAt.slice(0, 10) >= from && involves(i.event, device.personId, shared)).map((i) => ({
     kind: "event",
     key: `r|${device.id}|ev:${i.event.id}|${i.startAt}`,
     title: i.event.title,
@@ -4400,9 +4411,12 @@ function dailySummary(data, device, now, state) {
   const t = minutesOf(time);
   const at = minutesOf(n.dailySummaryTime);
   if (t < at || t >= at + SUMMARY_WINDOW_MIN) return null;
-  const todays = slotsBetween(data, today, today).filter(mine(device));
-  const overdue = overdueSlots(data, today).filter(mine(device));
-  const events = eventsBetween(data.events ?? [], today, today).filter((i) => involves(i.event, device.personId));
+  const shared = sharedPersonIds(data.persons);
+  const todays = slotsBetween(data, today, today).filter(mine(device, shared));
+  const overdue = overdueSlots(data, today).filter(mine(device, shared));
+  const events = eventsBetween(data.events ?? [], today, today).filter(
+    (i) => involves(i.event, device.personId, shared)
+  );
   if (todays.length === 0 && overdue.length === 0 && events.length === 0) return { payload: null };
   const counts = [];
   if (events.length > 0) counts.push(events.length === 1 ? "1 Termin" : `${events.length} Termine`);

@@ -7,8 +7,9 @@ import { FabChoice } from '@/components/ui/FabChoice'
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection'
 import { involves } from '@/lib/events'
 import { useAppStore, useMe } from '@/store'
-import { instanceKey, TaskItem, todayBuckets, useTaskInstances } from '@/features/tasks'
+import { instanceKey, TaskItem, TaskSortChips, todayBuckets, useTaskInstances, useTaskSort } from '@/features/tasks'
 import { EventItem, useEventsBetween } from '@/features/events'
+import { useSharedPersonIds } from '@/features/persons'
 import { MealsTodaySection } from '@/features/meals'
 import { OrderSheet } from './components/OrderSheet'
 import { normalizeOrder, type TodaySection } from './utils'
@@ -17,6 +18,7 @@ export function TodayPage() {
   const me = useMe()
   const meId = useAppStore((s) => s.device?.personId ?? null)
   const tasks = useTaskInstances()
+  const shared = useSharedPersonIds()
   const [mineOnly, setMineState] = useState<boolean>(() => loadPref('todayMineOnly', false))
   const setMineOnly = (v: boolean) => {
     setMineState(v)
@@ -42,16 +44,26 @@ export function TodayPage() {
   }
   const [sorting, setSorting] = useState(false)
 
+  // Sortierung der Aufgaben-Abschnitte, eigene Wahl für Heute
+  const { sort, setSort, sortList } = useTaskSort('todaySort')
+
   const today = berlinDateString()
-  const b = useMemo(
-    () => todayBuckets(tasks, today, { mineOnly, meId }, (iso) => berlinDateString(new Date(iso))),
-    [tasks, today, mineOnly, meId],
+  const buckets = useMemo(
+    () => todayBuckets(tasks, today, { mineOnly, meId, shared }, (iso) => berlinDateString(new Date(iso))),
+    [tasks, today, mineOnly, meId, shared],
   )
+  const b = {
+    ...buckets,
+    overdue: sortList(buckets.overdue),
+    today: sortList(buckets.today),
+    period: sortList(buckets.period),
+    doneToday: sortList(buckets.doneToday),
+  }
   const nothing = b.overdue.length === 0 && b.today.length === 0
   const allEvents = useEventsBetween(today, today)
   const events = useMemo(
-    () => (mineOnly ? allEvents.filter((i) => involves(i.event, meId)) : allEvents),
-    [allEvents, mineOnly, meId],
+    () => (mineOnly ? allEvents.filter((i) => involves(i.event, meId, shared)) : allEvents),
+    [allEvents, mineOnly, meId, shared],
   )
 
   // Feiertag oder besonderer Tag (Advent, Heiligabend, Silvester) heute oder morgen
@@ -170,6 +182,8 @@ export function TodayPage() {
           ))}
         </div>
       </div>
+
+      <TaskSortChips value={sort} onChange={setSort} />
 
       {(holidayToday || holidayTomorrow) && (
         <p

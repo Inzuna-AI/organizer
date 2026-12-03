@@ -51,6 +51,7 @@ export function PersonsPage() {
                 <PersonBadge person={p} size="md" />
                 <span className="flex-1 font-medium">{p.name}</span>
                 {p.id === myId && <span className="text-xs text-slate-500">Das bin ich</span>}
+                {p.child && <span className="text-xs text-slate-500">Kind · bei allen</span>}
               </button>
             </li>
           ),

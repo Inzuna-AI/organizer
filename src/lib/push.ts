@@ -70,18 +70,61 @@ function registration(): Promise<ServiceWorkerRegistration> {
   )
 }
 
+export function isSamsungInternet(): boolean {
+  return /SamsungBrowser/i.test(navigator.userAgent)
+}
+
+/** Anleitung, wenn der Browser keine Abfrage zeigt, passend zum Browser */
+export function permissionHelp(): string {
+  if (isSamsungInternet()) {
+    return (
+      'Samsung Internet hat keine Abfrage gezeigt. Bitte erlauben: Samsung Internet öffnen → Menü ☰ → ' +
+      'Einstellungen → Websites und Downloads → Website-Berechtigungen bzw. Benachrichtigungen → ' +
+      '„Websites dürfen fragen“ einschalten und diese Seite erlauben. Außerdem in den Handy-Einstellungen → ' +
+      'Apps → Samsung Internet → Benachrichtigungen einschalten. Dann die App neu öffnen und es noch einmal ' +
+      'versuchen. Klappt es weiterhin nicht: die App in Chrome öffnen, dort zum Startbildschirm hinzufügen ' +
+      'und Benachrichtigungen dort aktivieren.'
+    )
+  }
+  return (
+    'Es kam keine Abfrage zur Berechtigung. Bitte im Browser bei dieser Seite Benachrichtigungen erlauben ' +
+    '(Chrome: ⋮ → Einstellungen → Website-Einstellungen → Benachrichtigungen) und es dann noch einmal versuchen.'
+  )
+}
+
 /**
- * Berechtigung anfragen. Chrome auf Android zeigt die Abfrage manchmal nur „leise“ (kleine Glocke
- * bzw. Leiste unten) oder gar nicht; dann bleibt das Promise offen.
+ * Berechtigung anfragen. Chrome und vor allem Samsung Internet zeigen die Abfrage manchmal nur „leise“
+ * oder gar nicht; dann bleibt das Promise offen. Deshalb: alte (Callback-) und neue (Promise-) Form
+ * zugleich, nebenbei den Stand abfragen (falls die Erlaubnis anders erteilt wird), und nach 30 s aufgeben.
  */
 function requestPermission(): Promise<NotificationPermission> {
   if (Notification.permission !== 'default') return Promise.resolve(Notification.permission)
-  return withTimeout(
-    Notification.requestPermission(),
-    30_000,
-    'Es kam keine Abfrage zur Berechtigung. Bitte in Chrome bei dieser Seite Benachrichtigungen erlauben ' +
-      '(⋮ → Einstellungen → Website-Einstellungen → Benachrichtigungen) und es dann noch einmal versuchen.',
-  )
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const finish = (p: NotificationPermission) => {
+      if (settled) return
+      settled = true
+      clearInterval(poll)
+      clearTimeout(timer)
+      resolve(p)
+    }
+    const poll = setInterval(() => {
+      if (Notification.permission !== 'default') finish(Notification.permission)
+    }, 500)
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      clearInterval(poll)
+      reject(new Error(permissionHelp()))
+    }, 30_000)
+    try {
+      const result = Notification.requestPermission((p) => finish(p))
+      // Ältere Browser liefern undefined (nur Callback)
+      result?.then(finish, () => undefined)
+    } catch {
+      // Manche Browser kennen nur eine Form; der Abfrage-Takt fängt das Ergebnis trotzdem
+    }
+  })
 }
 
 function toData(sub: PushSubscription): SubscriptionData {
@@ -113,8 +156,8 @@ export async function subscribe(): Promise<SubscriptionData> {
   sub ??= await withTimeout(
     reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }),
     20_000,
-    'Die Anmeldung beim Push-Dienst antwortet nicht. Bitte prüfen, ob Chrome in den Android-Einstellungen ' +
-      'Benachrichtigungen senden darf und der Energiesparmodus aus ist, dann noch einmal versuchen.',
+    `Die Anmeldung beim Push-Dienst antwortet nicht. Bitte prüfen, ob ${isSamsungInternet() ? 'Samsung Internet' : 'Chrome'} ` +
+      'in den Android-Einstellungen Benachrichtigungen senden darf und der Energiesparmodus aus ist, dann noch einmal versuchen.',
   )
   return toData(sub)
 }

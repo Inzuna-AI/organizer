@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import type { Person } from '@/types/data'
 import { alive, newBase, tombstone, updateById } from '@/lib/records'
+import { sharedPersonIds } from '@/lib/persons'
 import { currentPersonId, updateData, useAppStore } from '@/store'
 
 export function usePersons(): Person[] {
@@ -15,7 +16,13 @@ export function usePersonMap(): Map<string, Person> {
   return useMemo(() => new Map((persons ?? []).map((p) => [p.id, p])), [persons])
 }
 
-export type PersonInput = Pick<Person, 'name' | 'kuerzel' | 'color'>
+/** ids der Kinder ohne Gerät (ihre Aufgaben/Termine gelten bei „Meine“ für alle) */
+export function useSharedPersonIds(): string[] {
+  const persons = useAppStore((s) => s.data?.persons)
+  return useMemo(() => sharedPersonIds(persons), [persons])
+}
+
+export type PersonInput = Pick<Person, 'name' | 'kuerzel' | 'color' | 'child'>
 
 export const personActions = {
   add(input: PersonInput) {

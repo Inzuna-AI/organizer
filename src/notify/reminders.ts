@@ -2,6 +2,7 @@
 import type { DataFile, Device } from '@/types/data'
 import { addDays } from '@/lib/dates'
 import { eventsBetween, involves } from '@/lib/events'
+import { sharedPersonIds } from '@/lib/persons'
 import { parseFixedReminder } from '@/lib/reminders'
 import { activePeriod, daysLeft, parsePeriodReminder, periodLabel, periodReminderDate, untilLabel } from '@/lib/periods'
 import {
@@ -40,8 +41,8 @@ const MAX_DAYS_BEFORE = 7
 /** Zusammenfassung höchstens so lange nach der Wunschzeit nachholen (verspätete Läufe) */
 const SUMMARY_WINDOW_MIN = 180
 
-const mine = (device: Device) => (s: Slot) =>
-  s.status === 'open' && relevant(device, s.task.roomId, s.assigneeIds, { mineOrUnassigned: true })
+const mine = (device: Device, shared: string[]) => (s: Slot) =>
+  s.status === 'open' && relevant(device, s.task.roomId, s.assigneeIds, { mineOrUnassigned: true, shared })
 
 export function reminderKey(device: Device, s: Slot): string {
   return `r|${device.id}|${s.task.id}|${s.startAt}`
@@ -64,7 +65,7 @@ export function dueReminder(
   const candidates: DueItem[] = [
     ...myEvents(data, device, today, until),
     ...slotsBetween(data, today, until)
-      .filter(mine(device))
+      .filter(mine(device, sharedPersonIds(data.persons)))
       .map((s) => ({
         kind: 'task' as const,
         key: reminderKey(device, s),
@@ -144,10 +145,11 @@ interface DueItem {
  */
 function myPeriodTasks(data: DataFile, device: Device, today: string): DueItem[] {
   const out: DueItem[] = []
+  const shared = sharedPersonIds(data.persons)
   for (const t of data.tasks) {
     if (t.deleted || !t.period || !t.reminderTimes?.some((c) => parsePeriodReminder(c))) continue
     const p = activePeriod(t, data.occurrences, today)
-    if (!p || !relevant(device, t.roomId, p.assigneeIds, { mineOrUnassigned: true })) continue
+    if (!p || !relevant(device, t.roomId, p.assigneeIds, { mineOrUnassigned: true, shared })) continue
     const checks: NonNullable<DueItem['checks']> = []
     let label = ''
     for (const code of t.reminderTimes) {
@@ -192,8 +194,9 @@ export function fixedReminderWindow(startAt: string, code: string): { from: numb
 
 /** Termine, bei denen die Person des Geräts dabei ist (ohne Personen = alle), die im Zeitraum beginnen */
 function myEvents(data: DataFile, device: Device, from: string, to: string): DueItem[] {
+  const shared = sharedPersonIds(data.persons)
   return eventsBetween(data.events ?? [], from, to)
-    .filter((i) => i.startAt.slice(0, 10) >= from && involves(i.event, device.personId))
+    .filter((i) => i.startAt.slice(0, 10) >= from && involves(i.event, device.personId, shared))
     .map((i) => ({
       kind: 'event' as const,
       key: `r|${device.id}|ev:${i.event.id}|${i.startAt}`,
@@ -223,10 +226,13 @@ export function dailySummary(
   const at = minutesOf(n.dailySummaryTime)
   if (t < at || t >= at + SUMMARY_WINDOW_MIN) return null
 
-  const todays = slotsBetween(data, today, today).filter(mine(device))
-  const overdue = overdueSlots(data, today).filter(mine(device))
+  const shared = sharedPersonIds(data.persons)
+  const todays = slotsBetween(data, today, today).filter(mine(device, shared))
+  const overdue = overdueSlots(data, today).filter(mine(device, shared))
   // Auch mehrtägige Termine, die heute noch laufen
-  const events = eventsBetween(data.events ?? [], today, today).filter((i) => involves(i.event, device.personId))
+  const events = eventsBetween(data.events ?? [], today, today).filter((i) =>
+    involves(i.event, device.personId, shared),
+  )
   if (todays.length === 0 && overdue.length === 0 && events.length === 0) return { payload: null }
 
   const counts: string[] = []

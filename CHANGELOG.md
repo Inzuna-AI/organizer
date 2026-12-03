@@ -3,6 +3,15 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.16.0] – 2026-12-03
+
+### Neu
+- Aufgaben sortieren: Unter den Filtern „Sortieren“ mit Standard, 🏠 Raum, 👤 Person, ⏱ Kurz zuerst und ⏱ Lang zuerst. Sortiert wird innerhalb jedes Tages bzw. Zeitraums, die Wahl merkt sich das Gerät. Auch in Heute (oben, eigene Wahl): gilt für alle Aufgaben-Abschnitte
+- Personen als „Kind ohne eigenes Gerät“ markieren (Einstellungen → Personen): Aufgaben und Termine des Kindes stehen bei allen unter „Meine“ (Heute, Aufgaben) und kommen auch in deren Benachrichtigungen, Erinnerungen und Tageszusammenfassung
+
+### Behoben
+- Benachrichtigungen in Samsung Internet: Die Berechtigungsabfrage hing. Die App fragt jetzt auf beide Arten an, erkennt eine anderweitig erteilte Erlaubnis von selbst und zeigt eine Anleitung für Samsung Internet statt für Chrome
+
 ## [1.15.1] – 2026-12-02
 
 ### Behoben

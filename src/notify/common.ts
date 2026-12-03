@@ -2,6 +2,7 @@
 import type { DataFile, Device, Occurrence, Task } from '@/types/data'
 import { expandRange, isSeries, nextOpen, overdueInstance } from '@/lib/recurrence'
 import { formatDay } from '@/lib/dates'
+import { concernsMe } from '@/lib/persons'
 import { isPeriodTask, openPeriod, periodLabel, periodRange } from '@/lib/periods'
 import { berlinParts, inQuietHours } from './time'
 
@@ -115,11 +116,12 @@ export function relevant(
   device: Device,
   roomId: string | null,
   assigneeIds: string[],
-  opts: { mineOrUnassigned?: boolean } = {},
+  opts: { mineOrUnassigned?: boolean; shared?: string[] } = {},
 ): boolean {
   const n = device.notify
   if (n.rooms.length > 0 && (!roomId || !n.rooms.includes(roomId))) return false
-  const mine = assigneeIds.includes(device.personId)
+  // Aufgaben eines Kindes (shared) zählen für alle als „meine“
+  const mine = concernsMe(assigneeIds, device.personId, opts.shared)
   if (opts.mineOrUnassigned) return mine || (!n.onlyMyTasks && assigneeIds.length === 0)
   return !n.onlyMyTasks || mine
 }

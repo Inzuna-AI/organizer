@@ -3,6 +3,7 @@
 import type { ChecklistItem, Occurrence, Priority, Task } from '@/types/data'
 import { addDays, formatDay } from '@/lib/dates'
 import { newBase, touch } from '@/lib/records'
+import { concernsMe } from '@/lib/persons'
 import {
   doneInstances,
   expandRange,
@@ -212,13 +213,15 @@ export interface TaskFilter {
   /** nur Aufgaben, die meId zugewiesen sind */
   mineOnly: boolean
   meId: string | null
+  /** Kinder ohne Gerät: ihre Aufgaben zählen bei „Meine“ für alle (sharedPersonIds) */
+  shared?: string[]
 }
 
 export function matchesFilter(t: Task, f: Omit<TaskFilter, 'view'>): boolean {
   if (t.deleted) return false
   if (f.roomId && t.roomId !== f.roomId) return false
   if (f.personId && !t.assigneeIds.includes(f.personId)) return false
-  if (f.mineOnly && (!f.meId || !t.assigneeIds.includes(f.meId))) return false
+  if (f.mineOnly && !concernsMe(t.assigneeIds, f.meId, f.shared)) return false
   return true
 }
 
@@ -249,6 +252,46 @@ export function sortTasks(tasks: TaskInstance[]): TaskInstance[] {
     const pb = PRIORITY_RANK[b.priority] ?? 1
     if (pa !== pb) return pa - pb
     return a.title.localeCompare(b.title, 'de')
+  })
+}
+
+export type TaskSort = 'standard' | 'room' | 'person' | 'short' | 'long'
+
+export const TASK_SORTS: Array<{ key: TaskSort; label: string }> = [
+  { key: 'standard', label: 'Standard' },
+  { key: 'room', label: '🏠 Raum' },
+  { key: 'person', label: '👤 Person' },
+  { key: 'short', label: '⏱ Kurz zuerst' },
+  { key: 'long', label: '⏱ Lang zuerst' },
+]
+
+export interface SortContext {
+  /** Raum-id → Position (Reihenfolge der Räume) */
+  roomOrder: Map<string, number>
+  /** Person-id → Position (Reihenfolge der Personen) */
+  personOrder: Map<string, number>
+}
+
+/**
+ * Innerhalb einer Gruppe umsortieren. Stabil: Bei Gleichstand bleibt die bisherige (Standard-)Reihenfolge.
+ * Ohne Raum, ohne Person bzw. ohne Dauer steht hinten.
+ */
+export function applySort<T extends Pick<Task, 'roomId' | 'assigneeIds' | 'durationMin'>>(
+  tasks: T[],
+  sort: TaskSort,
+  ctx: SortContext,
+): T[] {
+  if (sort === 'standard') return tasks
+  const key = (t: T): number => {
+    if (sort === 'room') return (t.roomId != null ? ctx.roomOrder.get(t.roomId) : undefined) ?? Infinity
+    if (sort === 'person') return Math.min(Infinity, ...t.assigneeIds.map((id) => ctx.personOrder.get(id) ?? Infinity))
+    if (!t.durationMin) return Infinity
+    return sort === 'short' ? t.durationMin : -t.durationMin
+  }
+  return [...tasks].sort((a, b) => {
+    const ka = key(a)
+    const kb = key(b)
+    return ka === kb ? 0 : ka < kb ? -1 : 1
   })
 }
 
@@ -369,10 +412,10 @@ export interface TodayBuckets {
 export function todayBuckets(
   tasks: TaskInstance[],
   today: string,
-  f: Pick<TaskFilter, 'mineOnly' | 'meId'>,
+  f: Pick<TaskFilter, 'mineOnly' | 'meId' | 'shared'>,
   completedDay: (iso: string) => string,
 ): TodayBuckets {
-  const filter = { roomId: null, personId: null, mineOnly: f.mineOnly, meId: f.meId }
+  const filter = { roomId: null, personId: null, mineOnly: f.mineOnly, meId: f.meId, shared: f.shared }
   const relevant = tasks.filter((t) => matchesFilter(t, filter))
   const open = relevant.filter((t) => t.status === 'open')
   const tomorrow = addDays(today, 1)

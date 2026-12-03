@@ -18,6 +18,11 @@ export interface Person extends BaseRecord {
   name: string
   kuerzel: string
   color: string
+  /**
+   * Kind ohne eigenes Gerät (seit v1.16.0, optional): Seine Aufgaben und Termine zählen bei allen
+   * anderen als „meine“ (Heute, Filter, Benachrichtigungen). Fehlt/false = normale Person.
+   */
+  child?: boolean
 }
 
 export interface Room extends BaseRecord {

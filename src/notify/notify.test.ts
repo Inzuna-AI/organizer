@@ -293,6 +293,17 @@ describe('Änderungen', () => {
     expect(titles(device('4', ME, { onlyMyTasks: true }))).toEqual([])
   })
 
+  it('Aufgaben eines Kindes gelten bei „nur meine“ für alle Eltern', () => {
+    const events = detectChanges(
+      data(),
+      data({ tasks: [task({ id: 'k', title: 'Kind', assigneeIds: ['erina'] })] }),
+      TODAY,
+    )
+    const only = device('1', ME, { onlyMyTasks: true })
+    expect(eventsForDevice(only, events).map((e) => e.title)).toEqual([])
+    expect(eventsForDevice(only, events, ['erina']).map((e) => e.title)).toEqual(['Kind'])
+  })
+
   it('Änderung an Titel oder Termin wird gemeldet, Checkliste nicht', () => {
     const a = task({ id: 'a', title: 'Alt', checklist: [{ id: 'c', title: 'x', done: false }] })
     const ticked = { ...a, checklist: [{ id: 'c', title: 'x', done: true }], updatedAt: T1 }

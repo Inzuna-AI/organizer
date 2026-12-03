@@ -177,6 +177,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
   - `meals[]`: nur Mittagessen. `id` deterministisch `mittag:<JJJJ-MM-TT>`, `date`, `recipeId` (oder `null`) bzw. Freitext `text`, `note`. „Nichts geplant“ = Tombstone.
 - `timetable` (Stundenplan, seit v1.10.0, kein Schema-Wechsel, fehlt in älteren Dateien): ein Datensatz pro beschriftetem Feld, `day` (`1`–`5` = Mo–Fr, `null` = für alle Tage), `row` (`0`–`8` = 8 bis 16 Uhr, `-1` = Spaltenkopf), `column` (`time` | `a` | `b`), `text`. `id` deterministisch `stundenplan:<tag|alle>:<zeile|kopf>:<spalte>`. Leer oder wie voreingestellt = Tombstone. Ohne Personenbezug (Spaltenköpfe sind nur Text).
 - `tasks[].plannedFor` (optional, seit v1.15.0): `{ date, personId, occurrenceDate }` = Zeitraum-Aufgabe „für heute vorgenommen“. Gilt nur am Tag `date` (danach verfällt es still), bei Serien nur für den Zeitraum `occurrenceDate`. Fehlt/`null` = nicht vorgenommen. Nicht in `WATCHED` (kein Push).
+- `persons[].child` (optional, seit v1.16.0): `true` = Kind ohne eigenes Gerät. Seine Aufgaben/Termine zählen bei allen als „meine“ (App: `mineOnly`, Termine `involves(…, shared)`; notify: `relevant`/`involves` mit `sharedPersonIds`). Fehlt = normale Person.
 - `shoppingItems[].later` (optional, seit v1.7.0): `true` = liegt unter „Nächster Einkauf“. Fehlt/`false` = aktuelle Liste.
 - `tasks[].period` (optional, seit v1.4.0): `week` | `month` | `quarter` | `half` | `year` = Aufgabe mit Zeitraum statt festem Tag. `startAt` ist dann der erste Tag des Zeitraums (ganztägig), eine Serie hat `FREQ=WEEKLY;BYDAY=MO` bzw. `FREQ=MONTHLY;INTERVAL=<Monate>`. Fehlt/`null` = fester Tag.
 - `devices[].notify.dueReminder`: Erinnerungen auf diesem Gerät an/aus. `dueReminderMinutesBefore` wird seit v1.3.0 nicht mehr verwendet. `quietHours` kann `null` sein (keine Ruhezeiten).
@@ -587,6 +588,16 @@ Hinweise zur Umsetzung:
 Hinweise zur Umsetzung:
 - Logik in `features/tasks/utils.ts`: `canPlanToday` (offen, Zeitraum hat begonnen), `plannedToday` (Datum = heute und gleicher Serien-Zeitraum), `todayBuckets` (bei „Meine“ nur selbst Vorgenommenes, das der anderen Person bleibt im Zeitraum). Aktion `taskActions.setPlannedToday`. Wischen und Knopf in `TaskItem` (motion-Drag, nicht bei Maus = `useMouse`).
 - Erledigt bleibt das Feld stehen; beim Wieder-Öffnen am selben Tag ist die Aufgabe wieder vorgenommen. Alte Werte werden nicht aufgeräumt (sie gelten nur am Tag `date`).
+
+### Sortierung, Kinder, Samsung-Push (`v1.16.0`)
+- [x] Aufgaben und Heute: Sortierung Standard / Raum / Person / Dauer (kurz bzw. lang zuerst) innerhalb der Gruppen bzw. Abschnitte (Prefs `taskSort`, `todaySort`)
+- [x] Person als „Kind ohne eigenes Gerät“ (`persons[].child`): erscheint bei allen unter „Meine“ und in deren Benachrichtigungen
+- [x] Push-Berechtigung in Samsung Internet
+
+Hinweise zur Umsetzung:
+- Sortierung: `applySort` in `features/tasks/utils.ts` (stabil, nach `filterTasks`; Raum-/Personenreihenfolge aus `useRooms`/`usePersons`, ohne Raum/Person/Dauer hinten). Baustein `useTaskSort(prefKey)` + `TaskSortChips` in `features/tasks/components/TaskSort.tsx` (über `index.ts` exportiert); Heute sortiert damit Überfällig, Aufgaben heute, Im Zeitraum und Erledigt heute.
+- Kinder: `lib/persons.ts` (`sharedPersonIds`, `concernsMe`), Hook `useSharedPersonIds` im Feature `persons`. `TaskFilter.shared`, `involves(e, meId, shared)`. „Dir zugewiesen“ gilt weiter nur für die eigene Person; Aufgaben des Kindes kommen als neu/geändert/erledigt.
+- Push: `requestPermission` in `lib/push.ts` nutzt Callback- und Promise-Form und fragt `Notification.permission` alle 500 ms ab; Hinweistext je nach Browser (`isSamsungInternet`, `permissionHelp`).
 
 ### Notizen und Feiertage (`v1.8.0`)
 - [x] Notizen: eigener Punkt in der unteren Leiste, Zettel mit Titel, Text, optionalen Punkten zum Abhaken, Farbe, Anheften

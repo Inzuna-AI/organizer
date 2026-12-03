@@ -6,6 +6,7 @@
 
 import type { CalEvent, EventException, Occurrence, Person } from '@/types/data'
 import { addDays } from './dates'
+import { concernsMe } from './persons'
 import { expandRange, instanceAt, isSeries, shiftedSeriesStart, shiftRule } from './recurrence'
 
 /** Dauer eines Termins mit Uhrzeit, wenn kein Ende angegeben ist */
@@ -167,9 +168,12 @@ export function instanceKeyOf(i: EventInstance): string {
 
 // ---------- Personen ----------
 
-/** Ist die Person beteiligt? Termine ohne Personen gelten für alle. */
-export function involves(e: Pick<CalEvent, 'personIds'>, personId: string | null): boolean {
-  return e.personIds.length === 0 || (!!personId && e.personIds.includes(personId))
+/**
+ * Ist die Person beteiligt? Termine ohne Personen gelten für alle, Termine eines Kindes (shared)
+ * ebenfalls für alle.
+ */
+export function involves(e: Pick<CalEvent, 'personIds'>, personId: string | null, shared: string[] = []): boolean {
+  return e.personIds.length === 0 || concernsMe(e.personIds, personId, shared)
 }
 
 /** Alle (nicht gelöschten) Personen beteiligt, mindestens zwei → „Familie“ */

@@ -2,6 +2,7 @@
 import type { CalEvent, DataFile, Device, Note, Occurrence, Task } from '@/types/data'
 import { addDays } from '@/lib/dates'
 import { eventsBetween, involves, type EventInstance } from '@/lib/events'
+import { sharedPersonIds } from '@/lib/persons'
 import { instanceAt, isSeries } from '@/lib/recurrence'
 import { isPeriodTask } from '@/lib/periods'
 import {
@@ -260,7 +261,7 @@ function dedupe(events: ChangeEvent[]): ChangeEvent[] {
 }
 
 /** Ereignisse, die dieses Gerät laut Einstellungen bekommen soll */
-export function eventsForDevice(device: Device, events: ChangeEvent[]): ChangeEvent[] {
+export function eventsForDevice(device: Device, events: ChangeEvent[], shared: string[] = []): ChangeEvent[] {
   const n = device.notify
   const me = device.personId
   const picked = events.filter((e) => {
@@ -274,15 +275,15 @@ export function eventsForDevice(device: Device, events: ChangeEvent[]): ChangeEv
       case 'assigned':
         return n.assignedToMe && e.assignee === me && relevant(device, e.roomId, [me])
       case 'newTask':
-        return n.newTask && relevant(device, e.roomId, e.assigneeIds)
+        return n.newTask && relevant(device, e.roomId, e.assigneeIds, { shared })
       case 'completed':
-        return n.completedByOther && relevant(device, e.roomId, e.assigneeIds)
+        return n.completedByOther && relevant(device, e.roomId, e.assigneeIds, { shared })
       case 'changed':
-        return n.changedOrMoved && relevant(device, e.roomId, e.assigneeIds)
+        return n.changedOrMoved && relevant(device, e.roomId, e.assigneeIds, { shared })
       case 'newEvent':
       case 'changedEvent':
         // Nur Termine, bei denen ich dabei bin (ohne Personen = alle); Raumfilter gilt hier nicht
-        return (n.newEvent ?? true) && involves({ personIds: e.assigneeIds }, me)
+        return (n.newEvent ?? true) && involves({ personIds: e.assigneeIds }, me, shared)
     }
   })
   // „Dir zugewiesen“ sagt mehr als „Neue Aufgabe“ – nicht beides für dieselbe Aufgabe
@@ -384,8 +385,9 @@ export function changeMessages(
 ): Array<{ device: Device; payload: PushPayload }> {
   const events = detectChanges(prev, next, today)
   const out: Array<{ device: Device; payload: PushPayload }> = []
+  const shared = sharedPersonIds(next.persons)
   for (const device of activeDevices(next)) {
-    const payload = composeMessage(eventsForDevice(device, events), next)
+    const payload = composeMessage(eventsForDevice(device, events, shared), next)
     if (payload) out.push({ device, payload })
   }
   return out
