@@ -3879,32 +3879,7 @@ function inQuietHours(time, quiet) {
   return from < to ? t >= from && t < to : t >= from || t < to;
 }
 
-// src/notify/common.ts
-function isQuiet(device, now) {
-  return inQuietHours(berlinParts(now).time, device.notify.quietHours);
-}
-function expireDevices(data, ids, nowIso) {
-  if (ids.length === 0) return data;
-  const set = new Set(ids);
-  return {
-    ...data,
-    devices: data.devices.map(
-      (d) => set.has(d.id) ? { ...d, deleted: true, pushSubscription: null, updatedAt: nowIso, updatedBy: null } : d
-    )
-  };
-}
-function activeDevices(data) {
-  return data.devices.filter((d) => !d.deleted && d.pushSubscription?.endpoint);
-}
-function personName(data, id) {
-  return data.persons.find((p) => p.id === id)?.name ?? "Jemand";
-}
-function taskUrl(taskId, date) {
-  return date ? `#/aufgaben/${taskId}?datum=${date}` : `#/aufgaben/${taskId}`;
-}
-function eventUrl(eventId, date) {
-  return date ? `#/termine/${eventId}?datum=${date}` : `#/termine/${eventId}`;
-}
+// src/lib/slots.ts
 function slotsBetween(data, from, to) {
   const out = [];
   for (const t of data.tasks) {
@@ -3941,6 +3916,48 @@ function overdueSlots(data, today) {
     }
   }
   return out;
+}
+function badgeCount(data, personId, today) {
+  const shared = sharedPersonIds(data.persons);
+  const mine2 = (s) => s.status === "open" && (s.assigneeIds.length === 0 || concernsMe(s.assigneeIds, personId, shared));
+  return slotsBetween(data, today, today).filter(mine2).length + overdueSlots(data, today).filter(mine2).length;
+}
+
+// src/notify/common.ts
+function withBadges(messages, data, now) {
+  const today = berlinParts(now).date;
+  return messages.map((m) => ({
+    ...m,
+    payload: {
+      ...m.payload,
+      badge: m.device.notify.appBadge ?? true ? badgeCount(data, m.device.personId, today) : 0
+    }
+  }));
+}
+function isQuiet(device, now) {
+  return inQuietHours(berlinParts(now).time, device.notify.quietHours);
+}
+function expireDevices(data, ids, nowIso) {
+  if (ids.length === 0) return data;
+  const set = new Set(ids);
+  return {
+    ...data,
+    devices: data.devices.map(
+      (d) => set.has(d.id) ? { ...d, deleted: true, pushSubscription: null, updatedAt: nowIso, updatedBy: null } : d
+    )
+  };
+}
+function activeDevices(data) {
+  return data.devices.filter((d) => !d.deleted && d.pushSubscription?.endpoint);
+}
+function personName(data, id) {
+  return data.persons.find((p) => p.id === id)?.name ?? "Jemand";
+}
+function taskUrl(taskId, date) {
+  return date ? `#/aufgaben/${taskId}?datum=${date}` : `#/aufgaben/${taskId}`;
+}
+function eventUrl(eventId, date) {
+  return date ? `#/termine/${eventId}?datum=${date}` : `#/termine/${eventId}`;
 }
 function currentAssignees(t, occurrences, today) {
   if (!isSeries(t)) return { ids: t.assigneeIds, date: null };
@@ -4524,6 +4541,7 @@ async function main() {
     messages = run.messages;
     writeFileSync(STATE, JSON.stringify(run.state, null, 2) + "\n");
   }
+  messages = withBadges(messages, data, now);
   console.log(`Nachrichten: ${messages.length}`);
   const expired = await send(messages);
   if (expired.length > 0) {

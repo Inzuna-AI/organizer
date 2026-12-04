@@ -1,7 +1,9 @@
 // Benachrichtigungen: Eintrag dieses Geräts in data.devices lesen und ändern.
+import { useEffect, useState } from 'react'
 import type { Device, NotifySettings } from '@/types/data'
-import { nowIso } from '@/lib/dates'
-import { currentSubscription, subscribe, unsubscribe } from '@/lib/push'
+import { berlinDateString, nowIso } from '@/lib/dates'
+import { badgeCount } from '@/lib/slots'
+import { currentSubscription, setAppBadge, subscribe, unsubscribe } from '@/lib/push'
 import { newBase, touch, upsert } from '@/lib/records'
 import { loadPref, savePref } from '@/lib/storage'
 import { updateData, useAppStore } from '@/store'
@@ -17,6 +19,29 @@ export function useMyDevice(): Device | null {
     const id = myId()
     return (id && s.data?.devices.find((d) => d.id === id && !d.deleted)) || null
   })
+}
+
+/**
+ * App-Badge aktuell halten, solange die App offen ist: offene Aufgaben heute + überfällig (meine,
+ * die eines Kindes, ohne Zuständige). Zusätzlich setzt der Service Worker die Zahl bei jeder Push-Nachricht.
+ */
+export function useAppBadge(): void {
+  const data = useAppStore((s) => s.data)
+  const personId = useAppStore((s) => s.device?.personId ?? null)
+  const enabled = useMyDevice()?.notify.appBadge ?? true
+  // Beim Zurückkommen in die App neu rechnen (der Tag kann gewechselt haben)
+  const [today, setToday] = useState(() => berlinDateString())
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === 'visible') setToday(berlinDateString())
+    }
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [])
+  useEffect(() => {
+    if (!data) return
+    setAppBadge(enabled ? badgeCount(data, personId, today) : 0)
+  }, [data, personId, enabled, today])
 }
 
 function local() {

@@ -185,3 +185,17 @@ export function listenForNavigation(): void {
     if (msg?.type === 'navigate' && msg.url) window.location.href = msg.url
   })
 }
+
+/**
+ * Zahl am App-Symbol setzen (0 = entfernen). iPhone: nur vom Homescreen und mit erlaubten
+ * Benachrichtigungen (ab iOS 16.4). Browser ohne Badging-API ignorieren es still.
+ */
+export function setAppBadge(count: number): void {
+  const nav = navigator as Navigator & {
+    setAppBadge?: (n?: number) => Promise<void>
+    clearAppBadge?: () => Promise<void>
+  }
+  if (!nav.setAppBadge || permission() !== 'granted') return
+  const done = count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge?.()
+  done?.catch(() => undefined)
+}

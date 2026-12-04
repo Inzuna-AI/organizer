@@ -231,6 +231,14 @@ export function NotificationsPage() {
               </div>
               <div className="py-1">
                 <Toggle
+                  label="Zahl am App-Symbol"
+                  hint="Meine offenen Aufgaben heute + überfällige (iPhone: App vom Homescreen)"
+                  checked={n.appBadge ?? true}
+                  onChange={(v) => set({ appBadge: v })}
+                />
+              </div>
+              <div className="py-1">
+                <Toggle
                   label="Tägliche Zusammenfassung"
                   hint="„Heute: 2 Termine, 4 Aufgaben, 1 überfällig“"
                   checked={n.dailySummary}

@@ -9,6 +9,7 @@ export const NOTIFY_DEFAULTS: NotifySettings = {
   newShoppingItem: false,
   newEvent: true,
   newNote: true,
+  appBadge: true,
   onlyMyTasks: false,
   dueReminder: true,
   dueReminderMinutesBefore: 60,

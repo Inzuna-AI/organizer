@@ -3,6 +3,15 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.17.0] – 2026-12-04
+
+### Neu
+- Zahl am App-Symbol (iPhone ab iOS 16.4, App vom Homescreen, Benachrichtigungen erlaubt): offene Aufgaben von heute plus überfällige, die mir, Erina oder niemandem zugeordnet sind, ohne Zeitraum-Aufgaben. Sie wird beim Öffnen der App und mit jeder Benachrichtigung aktualisiert
+- Schalter „Zahl am App-Symbol“ pro Gerät unter Einstellungen → Benachrichtigungen
+
+### Geändert
+- Android: Benachrichtigungen zeigen in der Statusleiste jetzt das Haus-Symbol des Organizers statt eines leeren Quadrats
+
 ## [1.16.1] – 2026-12-03
 
 ### Geändert

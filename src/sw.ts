@@ -29,6 +29,23 @@ interface PushPayload {
   /** relativ zur App, z. B. „#/aufgaben/<id>“ */
   url?: string
   tag?: string
+  /** Zahl am App-Symbol; fehlt = nicht ändern, 0 = entfernen */
+  badge?: number
+}
+
+/** App-Badge setzen (iPhone ab iOS 16.4 vom Homescreen; Android/Chrome ignoriert es meist) */
+async function applyBadge(count: number | undefined): Promise<void> {
+  if (typeof count !== 'number') return
+  const nav = self.navigator as WorkerNavigator & {
+    setAppBadge?: (n?: number) => Promise<void>
+    clearAppBadge?: () => Promise<void>
+  }
+  try {
+    if (count > 0) await nav.setAppBadge?.(count)
+    else await nav.clearAppBadge?.()
+  } catch {
+    // Badge ist nur Zugabe
+  }
 }
 
 self.addEventListener('push', (event) => {
@@ -39,13 +56,17 @@ self.addEventListener('push', (event) => {
     payload.body = event.data?.text() ?? ''
   }
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      tag: payload.tag,
-      icon: 'icons/icon-192.png',
-      badge: 'icons/icon-192.png',
-      data: { url: payload.url ?? '' },
-    }),
+    Promise.all([
+      self.registration.showNotification(payload.title, {
+        body: payload.body,
+        tag: payload.tag,
+        icon: 'icons/icon-192.png',
+        // Android: kleines Symbol in der Statusleiste, nur Form zählt (weiß auf transparent)
+        badge: 'icons/badge-96.png',
+        data: { url: payload.url ?? '' },
+      }),
+      applyBadge(payload.badge),
+    ]),
   )
 })
 

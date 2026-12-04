@@ -19,7 +19,7 @@ import { TimetableView } from '@/features/timetable'
 import { RoomsPage } from '@/features/rooms'
 import { PersonsPage } from '@/features/persons'
 import { SearchPage } from '@/features/search'
-import { NotificationsPage, notificationActions } from '@/features/notifications'
+import { NotificationsPage, notificationActions, useAppBadge } from '@/features/notifications'
 import { listenForNavigation } from '@/lib/push'
 
 // Tipp auf eine Benachrichtigung, während die App offen ist
@@ -108,6 +108,7 @@ function Shell() {
   useEffect(() => {
     if (hasData) void notificationActions.refresh()
   }, [device, hasData])
+  useAppBadge()
   const title = TITLES[pathname] ?? (pathname.startsWith('/aufgaben/') ? 'Aufgabe' : pathname.startsWith('/termine/') ? 'Termin' : pathname.startsWith('/notizen/') ? 'Notiz' : pathname.startsWith('/essen/gerichte/') ? 'Rezept' : pathname.startsWith('/essen/tag/') ? 'Mittagessen' : 'Organizer')
   // Lupe auf den Hauptseiten, die Aufgaben, Termine oder Notizen zeigen
   const searchable = pathname === '/' || pathname === '/aufgaben' || pathname === '/kalender' || pathname === '/notizen' || pathname === '/essen'

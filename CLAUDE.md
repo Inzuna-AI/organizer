@@ -171,6 +171,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
 - `tasks[].reminderTimes` / `events[].reminderTimes` (optional, seit v1.2.0): Erinnerungen zu festen Uhrzeiten als `"<Tage relativ>@HH:MM"`, z. B. `"-7@09:00"`, `"-1@15:00"`, `"0@21:00"`. Fehlt = keine Erinnerung.
 - Bei Zeitraum-Aufgaben (seit v1.7.0) enthält `reminderTimes` stattdessen `"start@09:00"` und/oder `"end@09:00"` (zum Start bzw. kurz vor Ablauf). Ältere notify-Versionen ignorieren diese Codes.
 - `notes` (Notizen, seit v1.8.0, kein Schema-Wechsel): `title`, `text`, `checklist` (wie bei Aufgaben), `color` (Hex oder `null`), `pinned`. Die Sammlung fehlt in älteren Dateien; `normalizeData` ergänzt `[]`, ältere App-Versionen lassen sie unverändert stehen.
+- `devices[].notify.appBadge` (optional, seit v1.17.0): Zahl am App-Symbol an/aus. Fehlt = an.
 - `devices[].notify.newNote` (optional, seit v1.8.0): Nachricht bei neuer Notiz der anderen Person. Fehlt = an.
 - `recipes` und `meals` (Essensplaner, seit v1.9.0, kein Schema-Wechsel, fehlen in älteren Dateien; `normalizeData` ergänzt `[]`):
   - `recipes[]`: `title`, `ingredients` (`[{ id, name, quantity }]`, Menge als Text), `note`, `link`, `speed` und `effort` (`1` | `2` | `3` | `null` = schnell/leicht … dauert/aufwendig), `side` (Sättigungsbeilage) und `kind` (Fleisch, Fisch, vegetarisch …) als Text oder `null`, `favorite`, optional `soon` (Merkliste „Bald mal wieder“: ISO-Zeitpunkt des Merkens, fehlt/`null` = nicht gemerkt). Seit v1.14.0 optional `basic: true` = Grundrezept (Sauce, Dressing …; Art, Beilage, Bewertung, Merkliste immer leer) und bei Gerichten `basicIds` (verknüpfte Grundrezepte). Fehlt = Gericht ohne Verknüpfungen.
@@ -358,6 +359,8 @@ organizer/
 │   │   ├── recurrence.ts          # RRULE, Rotation (+ recurrence.test.ts)
 │   │   ├── events.ts              # Termine: Dauer, Serien auflösen, Verschieben, Familie (+ events.test.ts)
 │   │   ├── holidays.ts            # Gesetzliche Feiertage (Bremen), nur berechnet (+ holidays.test.ts)
+│   │   ├── slots.ts               # Aufgaben-Termine (slotsBetween, overdueSlots) und badgeCount, für notify und App-Badge
+│   │   ├── persons.ts             # sharedPersonIds, concernsMe (Kinder ohne Gerät)
 │   │   ├── periods.ts             # Zeitraum-Aufgaben: Woche bis Jahr, laufender/nächster Zeitraum (+ periods.test.ts)
 │   │   ├── migrations.ts          # schemaVersion-Migrationen
 │   │   ├── storage.ts             # localStorage: Token, Gerät, Cache
@@ -599,6 +602,17 @@ Hinweise zur Umsetzung:
 - Kinder: `lib/persons.ts` (`sharedPersonIds`, `concernsMe`), Hook `useSharedPersonIds` im Feature `persons`. `TaskFilter.shared`, `involves(e, meId, shared)`. „Dir zugewiesen“ gilt weiter nur für die eigene Person; Aufgaben des Kindes kommen als neu/geändert/erledigt.
 - Push: `requestPermission` in `lib/push.ts` nutzt Callback- und Promise-Form und fragt `Notification.permission` alle 500 ms ab; Hinweistext je nach Browser (`isSamsungInternet`, `permissionHelp`).
 
+### App-Badge und Statusleisten-Symbol (`v1.17.0`)
+- [x] Zahl am App-Symbol (iPhone): meine offenen Aufgaben heute + überfällige (auch Kind und ohne Zuständige), ohne Zeitraum-Aufgaben, ohne Termine
+- [x] Schalter pro Gerät (`notify.appBadge`, fehlt = an)
+- [x] Android: einfarbiges Statusleisten-Symbol `icons/badge-96.png` (weißes Haus auf transparent, `npm run icons`)
+
+Hinweise zur Umsetzung:
+- Zählung `badgeCount` in `lib/slots.ts` (dorthin sind `slotsBetween`/`overdueSlots` aus `notify/common` umgezogen, dort weiter re-exportiert). Kein Raumfilter, kein „Nur meine“.
+- App: `useAppBadge()` (Feature `notifications`, in `Shell` in `App.tsx`) setzt die Zahl bei jeder Datenänderung und beim Zurückkommen in die App (`setAppBadge` in `lib/push.ts`, nur mit erteilter Berechtigung).
+- Push: `withBadges` in `notify/common.ts` (in `notify/main.ts` auf alle Nachrichten angewandt) hängt `badge` an die Payload, abgeschaltet = 0; der Service Worker setzt bzw. löscht damit das Badge. iOS kennt keine stillen Pushes: Ohne Nachricht oder Öffnen der App bleibt die Zahl stehen (z. B. über Mitternacht bis zur Zusammenfassung).
+- Samsung/Android zählen am Symbol selbst die ungelesenen Benachrichtigungen; `setAppBadge` wird dort meist ignoriert.
+
 ### Notizen und Feiertage (`v1.8.0`)
 - [x] Notizen: eigener Punkt in der unteren Leiste, Zettel mit Titel, Text, optionalen Punkten zum Abhaken, Farbe, Anheften
 - [x] Notizen in der Suche und als Push („Neue Notiz“, abschaltbar)
@@ -658,7 +672,7 @@ Hinweise zur Umsetzung:
 - Hover: In `styles/index.css` bekommen die gängigen `active:bg-…`-Klassen bei Maus-Bedienung dieselbe Farbe als Hover; neue Komponenten brauchen meist kein eigenes `hover:`.
 
 ### Später / optional
-- **App-Badge** (Zahl am Homescreen-Symbol) für fällige Aufgaben, ohne Zeitraum-Aufgaben. Besprochen am 20.11.2026, zurückgestellt. Idee: `navigator.setAppBadge` in der App bei Änderungen, im Service Worker aus der Push-Payload (Zahl pro Person von `notify.mjs`). iPhone ab iOS 16.4 (Homescreen + Push-Berechtigung, keine stillen Pushes); Samsung/Chrome zeigt nur die Zahl ungelesener Benachrichtigungen. Offen: Termine mitzählen? Nur meine oder alle? Schalter pro Gerät
+- **iPhone-Widget** (zusätzlich zur App, besprochen am 04.12.2026, zurückgestellt): Eine PWA kann keine iOS-Widgets liefern. Idee: Skript für die kostenlose App Scriptable, das `data.json` per Token liest und „Heute: x Aufgaben, y Termine“ mit den ersten Titeln zeigt; Tippen öffnet den Organizer. Alternative wäre eine native App (Mac/Xcode, Apple-Entwicklerkonto)
 - Sync mit Google- oder Apple-Kalender (z. B. als ICS-Export)
 - Statistiken (erledigte Aufgaben pro Person/Raum)
 

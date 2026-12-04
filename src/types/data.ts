@@ -228,6 +228,8 @@ export interface NotifySettings {
   newEvent: boolean
   /** Neue Notiz der anderen Person (seit v1.8.0, optional; fehlt = an) */
   newNote?: boolean
+  /** Zahl am App-Symbol (seit v1.17.0, optional; fehlt = an) */
+  appBadge?: boolean
   onlyMyTasks: boolean
   /** Erinnerungen (feste Uhrzeiten der Einträge) auf diesem Gerät an/aus */
   dueReminder: boolean

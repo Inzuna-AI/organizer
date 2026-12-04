@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { CalEvent, DataFile, Device, Note, NotifySettings, Occurrence, ShoppingItem, Task } from '@/types/data'
 import { changeRun, composeMessage, detectChanges, eventsForDevice, testMessages } from './changes'
-import { expireDevices } from './common'
+import { expireDevices, withBadges, type PushPayload } from './common'
+import { badgeCount } from '@/lib/slots'
 import { emptyState, reminderRun } from './reminders'
 import { berlinParts, berlinWallToDate, inQuietHours } from './time'
 
@@ -799,5 +800,36 @@ describe('Aufgaben mit Zeitraum', () => {
         reminderRun({ ...d, occurrences: [done] }, emptyState(), new Date('2026-11-24T08:05:00Z')).messages,
       ).toEqual([])
     })
+  })
+})
+
+describe('App-Badge', () => {
+  const tasks = [
+    task({ id: 'heute', startAt: '2026-11-19T10:00', assigneeIds: [ME] }),
+    task({ id: 'alt', startAt: '2026-11-15', allDay: true, assigneeIds: [ME] }),
+    task({ id: 'offen', startAt: '2026-11-19', allDay: true }),
+    task({ id: 'lena', startAt: '2026-11-19', allDay: true, assigneeIds: [LENA] }),
+    task({ id: 'erledigt', startAt: '2026-11-19', allDay: true, assigneeIds: [ME], status: 'done' }),
+    task({ id: 'morgen', startAt: '2026-11-20', allDay: true, assigneeIds: [ME] }),
+    task({ id: 'woche', startAt: '2026-11-16', allDay: true, assigneeIds: [ME], period: 'week' }),
+  ]
+
+  it('zählt meine und unzugeordnete offenen Aufgaben heute + überfällig, ohne Zeitraum', () => {
+    expect(badgeCount(data({ tasks }), ME, TODAY)).toBe(3)
+    expect(badgeCount(data({ tasks }), LENA, TODAY)).toBe(2)
+  })
+
+  it('jede Nachricht trägt die Zahl, abgeschaltet = 0', () => {
+    const d = data({ tasks })
+    const payload: PushPayload = { title: 'x', body: '', url: '#/' }
+    const out = withBadges(
+      [
+        { device: device('1', ME), payload },
+        { device: device('2', ME, { appBadge: false }), payload },
+      ],
+      d,
+      NOON,
+    )
+    expect(out.map((m) => m.payload.badge)).toEqual([3, 0])
   })
 })

@@ -12,7 +12,7 @@ import webpush from 'web-push'
 import type { DataFile, Device } from '@/types/data'
 import { normalizeData, serializeData } from '@/lib/merge'
 import { changeRun } from '@/notify/changes'
-import { expireDevices, type PushPayload } from '@/notify/common'
+import { expireDevices, withBadges, type PushPayload } from '@/notify/common'
 import { emptyState, reminderRun, type NotifyState } from '@/notify/reminders'
 
 const DATA = 'data.json'
@@ -89,6 +89,7 @@ async function main() {
     messages = run.messages
     writeFileSync(STATE, JSON.stringify(run.state, null, 2) + '\n')
   }
+  messages = withBadges(messages, data, now)
   console.log(`Nachrichten: ${messages.length}`)
 
   const expired = await send(messages)

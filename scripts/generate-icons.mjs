@@ -77,9 +77,43 @@ function icon(size, scale) {
   })
 }
 
+/** Statusleisten-Symbol für Android: weißes Haus auf transparentem Grund (nur die Form zählt) */
+function badgeIcon(size) {
+  const ss = 4
+  const raw = Buffer.alloc((size * 4 + 1) * size)
+  let o = 0
+  for (let py = 0; py < size; py++) {
+    raw[o++] = 0
+    for (let px = 0; px < size; px++) {
+      let hits = 0
+      for (let i = 0; i < ss; i++) {
+        for (let j = 0; j < ss; j++) {
+          if (inHouse((px + (i + 0.5) / ss) / size, (py + (j + 0.5) / ss) / size, 1.1)) hits++
+        }
+      }
+      raw[o++] = 255
+      raw[o++] = 255
+      raw[o++] = 255
+      raw[o++] = Math.round((255 * hits) / (ss * ss))
+    }
+  }
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(size, 0)
+  ihdr.writeUInt32BE(size, 4)
+  ihdr[8] = 8
+  ihdr[9] = 6 // RGBA
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
 mkdirSync('public/icons', { recursive: true })
 writeFileSync('public/icons/icon-192.png', icon(192, 0.85))
 writeFileSync('public/icons/icon-512.png', icon(512, 0.85))
 writeFileSync('public/icons/icon-maskable-512.png', icon(512, 0.62))
 writeFileSync('public/icons/apple-touch-icon.png', icon(180, 0.8))
+writeFileSync('public/icons/badge-96.png', badgeIcon(96))
 console.log('Icons erzeugt in public/icons/')

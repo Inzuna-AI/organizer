@@ -1,2 +1,2 @@
 export { NotificationsPage } from './routes'
-export { notificationActions } from './store'
+export { notificationActions, useAppBadge } from './store'

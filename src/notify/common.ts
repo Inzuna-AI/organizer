@@ -1,10 +1,29 @@
 // Gemeinsame Bausteine für Benachrichtigungen (laufen im GitHub-Workflow, nicht in der App).
 import type { DataFile, Device, Occurrence, Task } from '@/types/data'
-import { expandRange, isSeries, nextOpen, overdueInstance } from '@/lib/recurrence'
+import { isSeries, nextOpen } from '@/lib/recurrence'
 import { formatDay } from '@/lib/dates'
 import { concernsMe } from '@/lib/persons'
 import { isPeriodTask, openPeriod, periodLabel, periodRange } from '@/lib/periods'
 import { berlinParts, inQuietHours } from './time'
+
+// Termine von Aufgaben liegen in lib/slots (auch für das App-Badge)
+export { overdueSlots, slotsBetween, type Slot } from '@/lib/slots'
+import { badgeCount } from '@/lib/slots'
+
+/**
+ * Jede Nachricht trägt die aktuelle Badge-Zahl des Geräts (offene Aufgaben heute + überfällig).
+ * Ist das Badge auf dem Gerät abgeschaltet, steht 0 drin, damit ein altes Badge verschwindet.
+ */
+export function withBadges<M extends { device: Device; payload: PushPayload }>(messages: M[], data: DataFile, now: Date): M[] {
+  const today = berlinParts(now).date
+  return messages.map((m) => ({
+    ...m,
+    payload: {
+      ...m.payload,
+      badge: (m.device.notify.appBadge ?? true) ? badgeCount(data, m.device.personId, today) : 0,
+    },
+  }))
+}
 
 /** Inhalt einer Push-Nachricht; der Service Worker zeigt sie an. */
 export interface PushPayload {
@@ -13,17 +32,8 @@ export interface PushPayload {
   /** relativ zur App, z. B. „#/aufgaben/<id>?datum=…“ */
   url: string
   tag?: string
-}
-
-/** Ein konkreter Termin einer Aufgabe (bei Serien eine Instanz) */
-export interface Slot {
-  task: Task
-  /** ursprüngliches Datum bei Serien, sonst null */
-  date: string | null
-  startAt: string
-  allDay: boolean
-  status: 'open' | 'done'
-  assigneeIds: string[]
+  /** Zahl am App-Symbol (offene Aufgaben heute + überfällig); fehlt = Badge nicht ändern */
+  badge?: number
 }
 
 /** Ruhezeiten dieses Geräts (Berliner Uhrzeit) */
@@ -58,47 +68,6 @@ export function taskUrl(taskId: string, date: string | null): string {
 
 export function eventUrl(eventId: string, date: string | null): string {
   return date ? `#/termine/${eventId}?datum=${date}` : `#/termine/${eventId}`
-}
-
-/** Termine aller Aufgaben im Zeitraum [from, to] (nach tatsächlichem Datum); ohne Zeitraum-Aufgaben (kein fester Tag) */
-export function slotsBetween(data: DataFile, from: string, to: string): Slot[] {
-  const out: Slot[] = []
-  for (const t of data.tasks) {
-    if (t.deleted || !t.startAt || isPeriodTask(t)) continue
-    if (isSeries(t)) {
-      for (const i of expandRange(t, data.occurrences, from, to)) {
-        out.push({ task: t, date: i.date, startAt: i.startAt, allDay: i.allDay, status: i.status, assigneeIds: i.assigneeIds })
-      }
-    } else {
-      const day = t.startAt.slice(0, 10)
-      if (day >= from && day <= to) {
-        out.push({
-          task: t,
-          date: null,
-          startAt: t.startAt,
-          allDay: t.allDay || t.startAt.length < 16,
-          status: t.status,
-          assigneeIds: t.assigneeIds,
-        })
-      }
-    }
-  }
-  return out
-}
-
-/** Überfällige offene Termine (bei Serien nur der letzte verpasste, wie in der App) */
-export function overdueSlots(data: DataFile, today: string): Slot[] {
-  const out: Slot[] = []
-  for (const t of data.tasks) {
-    if (t.deleted || !t.startAt || isPeriodTask(t)) continue
-    if (isSeries(t)) {
-      const i = overdueInstance(t, data.occurrences, today)
-      if (i) out.push({ task: t, date: i.date, startAt: i.startAt, allDay: i.allDay, status: 'open', assigneeIds: i.assigneeIds })
-    } else if (t.status === 'open' && t.startAt.slice(0, 10) < today) {
-      out.push({ task: t, date: null, startAt: t.startAt, allDay: t.allDay, status: 'open', assigneeIds: t.assigneeIds })
-    }
-  }
-  return out
 }
 
 /** Wer ist aktuell zuständig? Bei Serien die Personen des nächsten offenen Termins. */
