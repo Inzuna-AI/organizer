@@ -687,7 +687,7 @@ Hinweise zur Umsetzung:
 
 ## Arbeitsweise für Claude Code
 - Phase für Phase vorgehen. Nach jeder Phase muss die App lauffähig und deployt sein, und es gibt ein Release (siehe Versionen und Archiv).
-- **Der Code wird lokal gebaut** (Ordner `C:\Users\inzun\Desktop\Claude\Organizer`), nicht über claude.ai/code.
+- **Der Code wird lokal gebaut** (Ordner `/Users/inzuna/Documents/Claude/Organizer` auf dem Mac, seit 10.12.2026; vorher Windows. Node 24 liegt unter `~/.local/node`, Pfad in `~/.zprofile`), nicht über claude.ai/code.
 - **Erst lokal testen, dann GitHub:** Nach jeder Phase gibt es zuerst eine lokale Testversion (`npm run dev` bzw. `npm run build` + `npm run preview`, auch im WLAN fürs Handy erreichbar). Erst wenn der Nutzer sie freigegeben hat, wird nach GitHub gepusht, deployt und das Release erstellt. Vorher wird nichts gepusht.
 - Bei Änderungswünschen zuerst prüfen, welches Feature betroffen ist, und möglichst nur dort ändern.
 - Diese CLAUDE.md aktuell halten: Wenn sich Features, Datenmodell oder Struktur ändern, wird sie mit angepasst.
