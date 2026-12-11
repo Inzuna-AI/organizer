@@ -461,6 +461,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 - **Dark Mode** läuft über umgedeutete Farb-Token in `styles/index.css`; neue Komponenten brauchen meist kein `dark:`. Overlays mit `bg-black/…`.
 - **PC-Breite** ab 1024 px (`lg:`), Seitenbreite über `pageWidth` in `App.tsx`, `useWide()` nur bei anderem Aufbau. Hover kommt automatisch aus `active:bg-…`.
 - **Schwebende Elemente** (+, „Rückgängig“) nutzen `bottom-above-nav`, Hinweise zusätzlich `lg:left-60`.
+- **Scrollposition:** `useScrollPosition` (in `Shell`): neue Seiten starten oben, „Zurück“ an der alten Stelle, reine `?…`-Wechsel ändern nichts. Kein eigenes `scrollTo` beim Seitenwechsel.
 - **Kleine Einstellungen pro Gerät** über `loadPref`/`savePref`, nie für Daten.
 - **Gemeinsame Bausteine zuerst prüfen:** `components/ui` (u. a. `ChoiceDialog`, `OrderSheet`, `CollapsibleSection`, `Tabs`, `FabChoice`, `ChecklistEditor`, `ColorPicker` mit `PALETTE`).
 - **Benachrichtigungen:** Nach Änderungen an `src/notify` oder dort genutzter Logik `npm run build:notify` ausführen, committen und nach dem Release ins Daten-Repo kopieren.

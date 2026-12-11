@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.18.1] – 2026-12-11
+
+### Behoben
+- Aufgaben, Termine und alle anderen Seiten öffnen sich immer ganz oben, auch wenn man vorher in einer Liste weit nach unten gescrollt hatte. „Zurück“ führt wieder an die alte Stelle in der Liste
+
 ## [1.18.0] – 2026-12-11
 
 ### Neu

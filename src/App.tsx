@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useSearc
 import { BottomNav, SideNav } from '@/components/layout/BottomNav'
 import { Header } from '@/components/layout/Header'
 import { useGoBack } from '@/components/layout/useGoBack'
+import { useScrollPosition } from '@/components/layout/useScrollPosition'
 import { Tabs } from '@/components/ui/Tabs'
 import { useAppStore } from '@/store'
 import { SetupPage } from '@/features/setup'
@@ -109,6 +110,7 @@ function Shell() {
     if (hasData) void notificationActions.refresh()
   }, [device, hasData])
   useAppBadge()
+  useScrollPosition()
   const title = TITLES[pathname] ?? (pathname.startsWith('/aufgaben/') ? 'Aufgabe' : pathname.startsWith('/termine/') ? 'Termin' : pathname.startsWith('/notizen/') ? 'Notiz' : pathname.startsWith('/essen/gerichte/') ? 'Rezept' : pathname.startsWith('/essen/tag/') ? 'Mittagessen' : 'Organizer')
   // Lupe auf den Hauptseiten, die Aufgaben, Termine oder Notizen zeigen
   const searchable = pathname === '/' || pathname === '/aufgaben' || pathname === '/kalender' || pathname === '/notizen' || pathname === '/essen'
