@@ -75,13 +75,6 @@ export function encodeBase64Utf8(text: string): string {
   return btoa(bin)
 }
 
-export function decodeBase64Utf8(b64: string): string {
-  const bin = atob(b64.replace(/\s/g, ''))
-  const bytes = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  return new TextDecoder().decode(bytes)
-}
-
 // ---------- Lesen ----------
 
 export type ReadResult =

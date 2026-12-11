@@ -228,16 +228,6 @@ export const taskActions = {
     }))
   },
 
-  toggleChecklistItem(taskId: string, itemId: string) {
-    const me = currentPersonId()
-    updateData((d) => ({
-      ...d,
-      tasks: updateById(d.tasks, taskId, me, (t) => ({
-        checklist: t.checklist.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i)),
-      })),
-    }))
-  },
-
   remove(id: string) {
     const me = currentPersonId()
     updateData((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? tombstone(t, me) : t)) }))

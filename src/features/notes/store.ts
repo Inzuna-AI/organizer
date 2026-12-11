@@ -44,11 +44,6 @@ export const noteActions = {
     })
   },
 
-  togglePinned(id: string) {
-    const me = currentPersonId()
-    updateData((d) => ({ ...d, notes: updateById<Note>(d.notes, id, me, (n) => ({ pinned: !n.pinned })) }))
-  },
-
   remove(id: string) {
     const me = currentPersonId()
     updateData((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? tombstone(n, me) : n)) }))

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { CalEvent, Person } from '@/types/data'
+import type { CalEvent } from '@/types/data'
 import { eventsBetween } from '@/lib/events'
-import { defaultFormValues, eventBackground, fromFormValues, moveStart, personsLabel, timeLabel, toFormValues } from './utils'
+import { defaultFormValues, eventBackground, fromFormValues, moveStart, timeLabel, toFormValues } from './utils'
 
 const base = { updatedAt: '2026-11-19T10:00:00Z', deleted: false, createdBy: null, updatedBy: null }
-const p = (id: string, name: string, color: string): Person => ({ ...base, id, name, kuerzel: name.slice(0, 2), color })
-const persons = [p('c', 'Christoph', '#2563eb'), p('l', 'Lena', '#db2777'), p('e', 'Erina', '#16a34a')]
 
 function ev(o: Partial<CalEvent>): CalEvent {
   return {
@@ -57,12 +55,6 @@ describe('Formularwerte', () => {
 })
 
 describe('Anzeige', () => {
-  it('Personen: alle oder keine = Familie, sonst Namen', () => {
-    expect(personsLabel(['c', 'l', 'e'], persons)).toBe('Familie')
-    expect(personsLabel([], persons)).toBe('Familie')
-    expect(personsLabel(['l', 'e'], persons)).toBe('Lena, Erina')
-  })
-
   it('Streifen bei mehreren Personen', () => {
     expect(eventBackground(['#111111'])).toBe('#111111')
     expect(eventBackground(['#111111', '#222222'])).toMatch(/^repeating-linear-gradient\(135deg, #111111 0px 8px, #222222 8px 16px\)$/)

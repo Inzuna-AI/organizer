@@ -295,5 +295,3 @@ export const COLLECTIONS = [
   'timetable',
   'devices',
 ] as const
-
-export type CollectionName = (typeof COLLECTIONS)[number]

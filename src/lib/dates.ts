@@ -26,11 +26,6 @@ const longFmt = new Intl.DateTimeFormat('de-DE', {
   month: 'long',
 })
 
-/** 19.11.2026 */
-export function formatDate(d: Date | string): string {
-  return dateFmt.format(typeof d === 'string' ? new Date(d) : d)
-}
-
 /** 19.11.2026, 14:05 */
 export function formatDateTime(d: Date | string): string {
   const date = typeof d === 'string' ? new Date(d) : d

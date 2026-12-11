@@ -8,9 +8,6 @@ export interface Holiday {
   name: string
 }
 
-/** Bundesland für die Landes-Feiertage */
-export const HOLIDAY_REGION = 'HB'
-
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** Ostersonntag (gregorianisch, Gauß/Anonymer Algorithmus) als JJJJ-MM-TT */

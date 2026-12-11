@@ -1,6 +1,6 @@
 // Termine: reine Hilfen fürs Formular und die Anzeige (ohne React).
 import type { CalEvent, Person } from '@/types/data'
-import { addMinutesTo, DEFAULT_EVENT_MIN, dayRange, isFamily, minutesBetween, type EventInstance } from '@/lib/events'
+import { addMinutesTo, DEFAULT_EVENT_MIN, dayRange, minutesBetween, type EventInstance } from '@/lib/events'
 import { formatDay } from '@/lib/dates'
 
 export type EventInput = Pick<
@@ -81,13 +81,6 @@ export function timeLabel(i: EventInstance, day?: string): string {
   if (day && day > first && day < last) return 'ganztägig'
   if (day && day === last && day !== first) return `bis ${en}`
   return `${st} – ${formatDay(last)}, ${en}`
-}
-
-/** Personen-Beschriftung: „Familie“, Namen oder „Alle“ */
-export function personsLabel(personIds: string[], persons: Person[]): string {
-  if (personIds.length === 0 || isFamily(personIds, persons)) return 'Familie'
-  const byId = new Map(persons.map((p) => [p.id, p.name]))
-  return personIds.map((id) => byId.get(id) ?? '?').join(', ')
 }
 
 /** Farben der beteiligten Personen in fester Reihenfolge (wie in der Personenliste) */

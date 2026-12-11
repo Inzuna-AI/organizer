@@ -161,11 +161,6 @@ export function compareInstances(a: EventInstance, b: EventInstance): number {
   return a.startAt < b.startAt ? -1 : a.startAt > b.startAt ? 1 : 0
 }
 
-/** Schlüssel eines Vorkommens für Listen/Links */
-export function instanceKeyOf(i: EventInstance): string {
-  return i.date ? `${i.event.id}:${i.date}` : i.event.id
-}
-
 // ---------- Personen ----------
 
 /**

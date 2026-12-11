@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  decodeBase64Utf8,
   encodeBase64Utf8,
   GitHubError,
   isConflict,
@@ -21,12 +20,11 @@ describe('Base64 mit UTF-8', () => {
     const text = 'Küche, Bäder, Grüße – ß 🍳'
     const b64 = encodeBase64Utf8(text)
     expect(b64).toBe(Buffer.from(text, 'utf-8').toString('base64'))
-    expect(decodeBase64Utf8(b64)).toBe(text)
   })
 
   it('kodiert große Texte (über die Chunk-Grenze)', () => {
     const text = 'ä'.repeat(100_000)
-    expect(decodeBase64Utf8(encodeBase64Utf8(text))).toBe(text)
+    expect(encodeBase64Utf8(text)).toBe(Buffer.from(text, 'utf-8').toString('base64'))
   })
 })
 
