@@ -121,4 +121,9 @@ describe('searchNotes', () => {
     expect(searchNotes(list, 'geschenk').map((x) => x.id)).toEqual(['b', 'a'])
     expect(searchNotes(list, 'fur lena').map((x) => x.id)).toEqual(['a'])
   })
+
+  it('findet Text in Tabellen', () => {
+    const list = [n('a', { title: 'Urlaub', tables: [{ id: 't', rows: [['Was', 'Preis'], ['Zelt', '120 €']] }] })]
+    expect(searchNotes(list, 'zelt 120').map((x) => x.id)).toEqual(['a'])
+  })
 })

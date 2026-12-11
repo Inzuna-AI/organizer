@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { Note } from '@/types/data'
+import { isEmptyTable } from '../table'
 import { checklistProgress, noteHeading, notePreview } from '../utils'
 
 /** Hintergrund und Rand eines Zettels in seiner Farbe (hell genug für dunkle und helle Schrift) */
@@ -12,6 +13,7 @@ export function NoteCard({ note }: { note: Note }) {
   const preview = notePreview(note)
   const progress = checklistProgress(note.checklist)
   const open = note.checklist.filter((i) => !i.done && i.title.trim()).slice(0, 4)
+  const table = note.tables?.find((t) => !isEmptyTable(t))
   return (
     <Link
       to={`/notizen/${note.id}`}
@@ -27,6 +29,21 @@ export function NoteCard({ note }: { note: Note }) {
         )}
       </div>
       {preview && <p className="line-clamp-6 text-xs whitespace-pre-line text-slate-600">{preview}</p>}
+      {table && (
+        <table className="w-full table-fixed border-collapse text-[11px] text-slate-600">
+          <tbody>
+            {table.rows.slice(0, 5).map((row, r) => (
+              <tr key={r} className={r === 0 ? 'font-semibold' : ''}>
+                {row.slice(0, 3).map((v, c) => (
+                  <td key={c} className="h-5 truncate border border-slate-300/70 px-1">
+                    {v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {open.length > 0 && (
         <ul className="space-y-0.5 text-xs text-slate-600">
           {open.map((i) => (

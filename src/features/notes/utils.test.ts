@@ -38,6 +38,15 @@ describe('isEmptyNote', () => {
   })
 })
 
+describe('Zettel nur mit Tabelle', () => {
+  const tables = [{ id: 't', rows: [['', 'Preis'], ['Zelt', '']] }]
+  it('gilt nicht als leer, die erste ausgefüllte Zelle ist die Überschrift', () => {
+    expect(isEmptyNote({ title: '', text: '', checklist: [], tables })).toBe(false)
+    expect(isEmptyNote({ title: '', text: '', checklist: [], tables: [{ id: 't', rows: [['', ' ']] }] })).toBe(true)
+    expect(noteHeading({ title: '', text: '', checklist: [], tables })).toBe('Preis')
+  })
+})
+
 describe('noteHeading / notePreview', () => {
   it('Titel als Überschrift, Text als Vorschau', () => {
     const n = { title: 'Geschenke', text: 'Buch\nSchal', checklist: [] }

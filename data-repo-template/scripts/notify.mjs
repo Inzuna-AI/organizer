@@ -4149,7 +4149,9 @@ function detectChanges(prev, next, today) {
 }
 function noteTitle(n) {
   const line = n.text.split("\n").find((l) => l.trim())?.trim();
-  return n.title.trim() || line || n.checklist.find((i) => i.title.trim())?.title.trim() || "";
+  const item = n.checklist.find((i) => i.title.trim())?.title.trim();
+  const cell = (n.tables ?? []).flatMap((t) => t.rows.flat()).find((v) => v.trim())?.trim();
+  return n.title.trim() || line || item || cell || "";
 }
 function dedupe(events) {
   const completed = new Set(events.filter((e) => e.kind === "completed").map((e) => e.taskId));

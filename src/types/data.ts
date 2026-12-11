@@ -142,6 +142,12 @@ export interface ShoppingItem extends BaseRecord {
   later?: boolean
 }
 
+/** Tabelle in einer Notiz: `rows[0]` ist die Kopfzeile, alle Zeilen sind gleich lang */
+export interface NoteTable {
+  id: string
+  rows: string[][]
+}
+
 /** Notizzettel (seit v1.8.0, optionale Sammlung, kein Schema-Wechsel) */
 export interface Note extends BaseRecord {
   title: string
@@ -152,6 +158,8 @@ export interface Note extends BaseRecord {
   color: string | null
   /** Angeheftet = steht oben */
   pinned: boolean
+  /** Tabellen (optional, seit v1.18.0); fehlt = keine */
+  tables?: NoteTable[]
 }
 
 /** Zutat eines Gerichts; Menge als freier Text („500 g“, „1 Bund“) */

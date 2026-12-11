@@ -3,6 +3,13 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.18.0] – 2026-12-11
+
+### Neu
+- Einkauf: Reihenfolge der Listen ändern mit „⇅ Listen sortieren“ unter der Liste (gilt für alle Geräte)
+- Einkauf: Artikel auf eine andere Liste verschieben: Artikel antippen, dann unter „Verschieben nach“ die Liste wählen, mit „Rückgängig“. Steht er dort schon, werden die Mengen zusammengefasst
+- Notizen: Tabellen mit Kopfzeile. Zeilen und Spalten lassen sich einfügen, verschieben und löschen, Enter springt in die nächste Zelle. Tabellen erscheinen auf der Kachel und in der Suche
+
 ## [1.17.0] – 2026-12-04
 
 ### Neu

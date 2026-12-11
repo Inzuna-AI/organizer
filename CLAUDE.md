@@ -171,6 +171,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
 - `tasks[].reminderTimes` / `events[].reminderTimes` (optional, seit v1.2.0): Erinnerungen zu festen Uhrzeiten als `"<Tage relativ>@HH:MM"`, z. B. `"-7@09:00"`, `"-1@15:00"`, `"0@21:00"`. Fehlt = keine Erinnerung.
 - Bei Zeitraum-Aufgaben (seit v1.7.0) enthält `reminderTimes` stattdessen `"start@09:00"` und/oder `"end@09:00"` (zum Start bzw. kurz vor Ablauf). Ältere notify-Versionen ignorieren diese Codes.
 - `notes` (Notizen, seit v1.8.0, kein Schema-Wechsel): `title`, `text`, `checklist` (wie bei Aufgaben), `color` (Hex oder `null`), `pinned`. Die Sammlung fehlt in älteren Dateien; `normalizeData` ergänzt `[]`, ältere App-Versionen lassen sie unverändert stehen.
+- `notes[].tables` (optional, seit v1.18.0, kein Schema-Wechsel): `[{ id, rows: string[][] }]`, `rows[0]` = Kopfzeile, alle Zeilen gleich lang. Fehlt = keine Tabelle (nie `[]` speichern).
 - `devices[].notify.appBadge` (optional, seit v1.17.0): Zahl am App-Symbol an/aus. Fehlt = an.
 - `devices[].notify.newNote` (optional, seit v1.8.0): Nachricht bei neuer Notiz der anderen Person. Fehlt = an.
 - `recipes` und `meals` (Essensplaner, seit v1.9.0, kein Schema-Wechsel, fehlen in älteren Dateien; `normalizeData` ergänzt `[]`):
@@ -365,6 +366,7 @@ organizer/
 │   │   ├── migrations.ts          # schemaVersion-Migrationen
 │   │   ├── storage.ts             # localStorage: Token, Gerät, Cache
 │   │   ├── text.ts                # normalize/matches für Suche und Filter (ohne Umlaute, ß → ss)
+│   │   ├── order.ts               # moveEntry: Eintrag um eins verschieben (Abschnitte, Listen, Tabellen)
 │   │   ├── sha1.ts                # Git-Blob-SHA aus dem Dateiinhalt (spart einen API-Abruf, läuft auch ohne HTTPS)
 │   │   ├── records.ts             # uuid, touch (updatedAt/updatedBy), tombstone, alive
 │   │   ├── theme.ts               # Dark Mode: Klasse .dark am <html>, System/Hell/Dunkel
@@ -612,6 +614,16 @@ Hinweise zur Umsetzung:
 - App: `useAppBadge()` (Feature `notifications`, in `Shell` in `App.tsx`) setzt die Zahl bei jeder Datenänderung und beim Zurückkommen in die App (`setAppBadge` in `lib/push.ts`, nur mit erteilter Berechtigung).
 - Push: `withBadges` in `notify/common.ts` (in `notify/main.ts` auf alle Nachrichten angewandt) hängt `badge` an die Payload, abgeschaltet = 0; der Service Worker setzt bzw. löscht damit das Badge. iOS kennt keine stillen Pushes: Ohne Nachricht oder Öffnen der App bleibt die Zahl stehen (z. B. über Mitternacht bis zur Zusammenfassung).
 - Samsung/Android zählen am Symbol selbst die ungelesenen Benachrichtigungen; `setAppBadge` wird dort meist ignoriert.
+
+### Einkaufslisten sortieren, Artikel verschieben, Tabellen in Notizen (`v1.18.0`)
+- [x] Reihenfolge der Einkaufslisten ändern („⇅ Listen sortieren“, synchronisiert)
+- [x] Artikel auf eine andere Liste verschieben (beim Bearbeiten „Verschieben nach“, mit „Rückgängig“)
+- [x] Tabellen in Notizen (mehrere pro Notiz möglich)
+
+Hinweise zur Umsetzung:
+- Sortierfenster: gemeinsamer Baustein `components/ui/OrderSheet.tsx` (auch Heute), Logik `moveEntry` in `lib/order.ts`. Listen: `shoppingActions.reorderLists` schreibt `sortOrder` 1..n, nur geänderte.
+- Verschieben: `planMove` in `features/shopping/utils.ts` (nur offene und zurückgestellte Artikel). Gleicher offener Artikel auf der Zielliste = Mengen mit „ + “, verschobener wird Tombstone. `shoppingActions.move` gibt den alten Stand zurück, `revert` stellt ihn wieder her. Verschieben löst keinen Push aus.
+- Tabellen: Logik in `features/notes/table.ts`, Eingabe in `components/TableEditor.tsx`. Enter = nächste Zelle (keine Zeilenumbrüche in Zellen), am Ende neue Zeile; „⋯“/„⋮“ öffnet das Menü für Spalte/Zeile. Leere Tabellen entfallen beim Verlassen. Die Kachel zeigt die erste Tabelle (5 Zeilen, 3 Spalten).
 
 ### Notizen und Feiertage (`v1.8.0`)
 - [x] Notizen: eigener Punkt in der unteren Leiste, Zettel mit Titel, Text, optionalen Punkten zum Abhaken, Farbe, Anheften

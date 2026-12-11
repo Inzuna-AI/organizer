@@ -378,10 +378,11 @@ describe('Notizen', () => {
         note('alt', { text: 'geändert', updatedAt: '2026-11-19T10:00:00.000Z' }),
         note('leer', { title: '', text: '  ' }),
         note('ohne', { title: '', text: '\nWLAN Gäste\nxyz' }),
+        note('tabelle', { title: '', text: '', tables: [{ id: 't', rows: [['', 'Zelt']] }] }),
       ],
     }
     const changes = detectChanges(prev, next, '2026-11-19').filter((e) => e.kind === 'newNote')
-    expect(changes.map((e) => e.title)).toEqual(['WLAN Gäste'])
+    expect(changes.map((e) => e.title)).toEqual(['WLAN Gäste', 'Zelt'])
   })
 
   it('Schalter „Neue Notiz“ aus → keine Nachricht; mehrere werden gebündelt', () => {

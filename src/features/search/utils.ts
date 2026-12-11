@@ -40,9 +40,9 @@ export function searchEvents(events: CalEvent[], query: string, today: string, l
   return { upcoming: upcoming.slice(0, limit), past: past.slice(0, limit) }
 }
 
-/** Durchsuchbarer Text einer Notiz: Titel, Text, Punkte */
+/** Durchsuchbarer Text einer Notiz: Titel, Text, Punkte, Tabellen */
 export function noteHaystack(n: Note): string {
-  return normalize([n.title, n.text, ...n.checklist.map((i) => i.title)].join('\n'))
+  return normalize([n.title, n.text, ...n.checklist.map((i) => i.title), ...(n.tables ?? []).flatMap((t) => t.rows.flat())].join('\n'))
 }
 
 /** Passende Notizen: angeheftete zuerst, sonst zuletzt geänderte oben */

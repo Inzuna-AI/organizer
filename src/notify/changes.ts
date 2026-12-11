@@ -240,10 +240,12 @@ export function detectChanges(prev: DataFile, next: DataFile, today: string): Ch
   return dedupe(events)
 }
 
-/** Titel einer Notiz für die Nachricht: Titel, sonst erste Zeile, sonst erster Punkt; leer = '' */
+/** Titel einer Notiz für die Nachricht: Titel, sonst erste Zeile, erster Punkt oder erste Tabellenzelle; leer = '' */
 function noteTitle(n: Note): string {
   const line = n.text.split('\n').find((l) => l.trim())?.trim()
-  return n.title.trim() || line || n.checklist.find((i) => i.title.trim())?.title.trim() || ''
+  const item = n.checklist.find((i) => i.title.trim())?.title.trim()
+  const cell = (n.tables ?? []).flatMap((t) => t.rows.flat()).find((v) => v.trim())?.trim()
+  return n.title.trim() || line || item || cell || ''
 }
 
 function dedupe(events: ChangeEvent[]): ChangeEvent[] {

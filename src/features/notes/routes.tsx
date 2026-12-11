@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
-import type { Note } from '@/types/data'
+import type { Note, NoteTable } from '@/types/data'
 import { formatDateTime } from '@/lib/dates'
 import { Button } from '@/components/ui/Button'
 import { ChecklistEditor } from '@/components/ui/ChecklistEditor'
@@ -10,7 +10,9 @@ import { Fab } from '@/components/ui/Fab'
 import { usePersonMap } from '@/features/persons'
 import { noteActions, useNote, useNotes } from './store'
 import { cleanChecklist, EMPTY_DRAFT, isEmptyNote, noteHeading, type NoteDraft } from './utils'
+import { cleanTables, isEmptyTable, newTable } from './table'
 import { NoteCard, noteStyle } from './components/NoteCard'
+import { TableEditor } from './components/TableEditor'
 
 const UNDO_MS = 5000
 /** Tippen wird kurz gesammelt, bevor es im Store landet (der Sync bündelt zusätzlich 2 s) */
@@ -103,7 +105,13 @@ function NoteGrid({ title, notes }: { title?: string; notes: Note[] }) {
 // ---------- Bearbeiten ----------
 
 function toDraft(n: Note | null): NoteDraft {
-  return n ? { title: n.title, text: n.text, checklist: n.checklist, color: n.color, pinned: n.pinned } : EMPTY_DRAFT
+  if (!n) return EMPTY_DRAFT
+  return { title: n.title, text: n.text, checklist: n.checklist, color: n.color, pinned: n.pinned, tables: n.tables }
+}
+
+/** Beim Verlassen: leere Punkte und leere Tabellen weglassen */
+function cleanDraft(d: NoteDraft): NoteDraft {
+  return { ...d, checklist: cleanChecklist(d.checklist), tables: cleanTables(d.tables) }
 }
 
 /**
@@ -132,11 +140,11 @@ export function NoteEditPage() {
     const id = idRef.current
     if (id) {
       if (leaving && isEmptyNote(d)) noteActions.remove(id)
-      else noteActions.save(id, leaving ? { ...d, checklist: cleanChecklist(d.checklist) } : d)
+      else noteActions.save(id, leaving ? cleanDraft(d) : d)
       return
     }
     if (isEmptyNote(d)) return
-    idRef.current = noteActions.create(leaving ? { ...d, checklist: cleanChecklist(d.checklist) } : d)
+    idRef.current = noteActions.create(leaving ? cleanDraft(d) : d)
     // Adresse anpassen (gleiche Route, die Seite bleibt erhalten)
     if (!leaving) navigate(`/notizen/${idRef.current}`, { replace: true })
   }
@@ -154,15 +162,28 @@ export function NoteEditPage() {
   // Beim Verlassen: letzten Stand speichern, leere Notiz verwerfen
   useEffect(() => () => persistRef.current(draftRef.current, true), [])
 
-  // Textfeld wächst mit dem Inhalt
+  // Textfeld wächst mit dem Inhalt (mit Tabelle darunter startet es kleiner)
+  const hasTable = (draft.tables?.length ?? 0) > 0
   useLayoutEffect(() => {
     const el = textRef.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${Math.max(el.scrollHeight, 160)}px`
-  }, [draft.text])
+    el.style.height = `${Math.max(el.scrollHeight, hasTable ? 64 : 160)}px`
+  }, [draft.text, hasTable])
 
   const set = (changes: Partial<NoteDraft>) => setDraft((d) => ({ ...d, ...changes }))
+
+  const tables = draft.tables ?? []
+
+  function setTable(id: string, rows: string[][]) {
+    setDraft((d) => ({ ...d, tables: d.tables?.map((t) => (t.id === id ? { ...t, rows } : t)) }))
+  }
+
+  function removeTable(table: NoteTable) {
+    if (!isEmptyTable(table) && !window.confirm('Tabelle mit allen Einträgen löschen?')) return
+    const rest = tables.filter((t) => t.id !== table.id)
+    set({ tables: rest.length > 0 ? rest : undefined })
+  }
 
   if (!isNew && !note && !idRef.current) {
     return <p className="p-8 text-center text-sm text-slate-500">Diese Notiz gibt es nicht mehr.</p>
@@ -205,6 +226,11 @@ export function NoteEditPage() {
           aria-label="Text"
           className="block w-full resize-none bg-transparent px-1 text-base leading-relaxed outline-none placeholder:text-slate-400"
         />
+        {tables.map((t) => (
+          <div key={t.id} className="border-t border-slate-200/70 pt-2">
+            <TableEditor rows={t.rows} onChange={(rows) => setTable(t.id, rows)} onRemove={() => removeTable(t)} />
+          </div>
+        ))}
         {showChecklist && (
           <div className="border-t border-slate-200/70 pt-3">
             <ChecklistEditor items={draft.checklist} onChange={(checklist) => set({ checklist })} />
@@ -218,6 +244,9 @@ export function NoteEditPage() {
             ☑ Punkte zum Abhaken
           </Button>
         )}
+        <Button variant="secondary" onClick={() => set({ tables: [...tables, newTable()] })}>
+          ▦ {tables.length > 0 ? 'Weitere Tabelle' : 'Tabelle'}
+        </Button>
         <Button variant="secondary" aria-pressed={draft.pinned} onClick={() => set({ pinned: !draft.pinned })}>
           📌 {draft.pinned ? 'Angeheftet' : 'Anheften'}
         </Button>

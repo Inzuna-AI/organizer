@@ -1,5 +1,6 @@
 // Notizen: reine Logik (Sortierung, Vorschau, leere Zettel).
-import type { ChecklistItem, Note } from '@/types/data'
+import type { ChecklistItem, Note, NoteTable } from '@/types/data'
+import { firstCell, isEmptyTable } from './table'
 
 /** Inhalt, den man im Editor bearbeitet */
 export interface NoteDraft {
@@ -8,6 +9,8 @@ export interface NoteDraft {
   checklist: ChecklistItem[]
   color: string | null
   pinned: boolean
+  /** fehlt = keine Tabelle */
+  tables?: NoteTable[]
 }
 
 export const EMPTY_DRAFT: NoteDraft = { title: '', text: '', checklist: [], color: null, pinned: false }
@@ -19,15 +22,16 @@ export function sortNotes(notes: Note[]): Note[] {
     .sort((a, b) => (a.pinned === b.pinned ? b.updatedAt.localeCompare(a.updatedAt) : a.pinned ? -1 : 1))
 }
 
-/** Kein Titel, kein Text, keine Punkte → Zettel wird nicht angelegt bzw. verworfen. */
-export function isEmptyNote(n: Pick<NoteDraft, 'title' | 'text' | 'checklist'>): boolean {
-  return !n.title.trim() && !n.text.trim() && n.checklist.every((i) => !i.title.trim())
+/** Kein Titel, kein Text, keine Punkte, keine ausgefüllte Tabelle → Zettel wird nicht angelegt bzw. verworfen. */
+export function isEmptyNote(n: Pick<NoteDraft, 'title' | 'text' | 'checklist' | 'tables'>): boolean {
+  return !n.title.trim() && !n.text.trim() && n.checklist.every((i) => !i.title.trim()) && (n.tables ?? []).every(isEmptyTable)
 }
 
-/** Überschrift auf der Kachel: Titel, sonst erste Textzeile, sonst erster Punkt. */
-export function noteHeading(n: Pick<NoteDraft, 'title' | 'text' | 'checklist'>): string {
+/** Überschrift auf der Kachel: Titel, sonst erste Textzeile, erster Punkt oder erste Tabellenzelle. */
+export function noteHeading(n: Pick<NoteDraft, 'title' | 'text' | 'checklist' | 'tables'>): string {
   const firstLine = n.text.split('\n').find((l) => l.trim())?.trim()
-  return n.title.trim() || firstLine || n.checklist.find((i) => i.title.trim())?.title.trim() || 'Leere Notiz'
+  const firstItem = n.checklist.find((i) => i.title.trim())?.title.trim()
+  return n.title.trim() || firstLine || firstItem || firstCell(n.tables) || 'Leere Notiz'
 }
 
 /** Text unter der Überschrift (ohne die Zeile, die schon als Überschrift dient). */
