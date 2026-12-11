@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ShoppingItem } from '@/types/data'
-import { nameKey, nextOpenSortOrder, planAdd, reorderChanges, splitItems, suggest } from './utils'
+import { nameKey, nextOpenSortOrder, planAdd, planMove, reorderChanges, splitItems, suggest } from './utils'
 
 let n = 0
 function item(p: Partial<ShoppingItem>): ShoppingItem {
@@ -145,5 +145,52 @@ describe('„Nächster Einkauf“', () => {
     const s = suggest(items, 'L', 'mi')
     expect(s).toHaveLength(1)
     expect(s[0]).toMatchObject({ reopenId: 'm', later: true })
+  })
+})
+
+describe('planMove', () => {
+  it('hängt den Artikel ans Ende der anderen Liste', () => {
+    const items = [item({ id: 'a' }), item({ id: 'b', listId: 'X', sortOrder: 4 })]
+    expect([...planMove(items, 'a', 'X')]).toEqual([['a', { listId: 'X', sortOrder: 5 }]])
+  })
+
+  it('gleiche Liste, unbekannt oder gelöscht: nichts zu tun', () => {
+    const items = [item({ id: 'a' }), item({ id: 'weg', deleted: true })]
+    expect(planMove(items, 'a', 'L').size).toBe(0)
+    expect(planMove(items, 'fehlt', 'X').size).toBe(0)
+    expect(planMove(items, 'weg', 'X').size).toBe(0)
+  })
+
+  it('zurückgestellte bleiben zurückgestellt', () => {
+    const items = [
+      item({ id: 'a', later: true }),
+      item({ id: 'b', listId: 'X', sortOrder: 9 }),
+      item({ id: 'c', listId: 'X', sortOrder: 2, later: true }),
+    ]
+    expect(planMove(items, 'a', 'X').get('a')).toEqual({ listId: 'X', sortOrder: 3 })
+  })
+
+  it('fasst mit einem gleichen offenen Artikel zusammen, ohne Menge oder Notiz zu verlieren', () => {
+    const items = [
+      item({ id: 'a', name: 'Milch', quantity: '2 l', note: 'frisch' }),
+      item({ id: 'b', listId: 'X', name: ' milch', quantity: '1 l', note: 'laktosefrei' }),
+    ]
+    const c = planMove(items, 'a', 'X')
+    expect(c.get('b')).toEqual({ quantity: '1 l + 2 l', note: 'laktosefrei, frisch' })
+    expect(c.get('a')).toEqual({ deleted: true })
+  })
+
+  it('holt den gleichen Artikel aus „Nächster Einkauf“, wenn er jetzt gebraucht wird', () => {
+    const items = [
+      item({ id: 'a', name: 'Milch' }),
+      item({ id: 'b', listId: 'X', name: 'Milch', later: true }),
+      item({ id: 'c', listId: 'X', name: 'Brot', sortOrder: 7 }),
+    ]
+    expect(planMove(items, 'a', 'X').get('b')).toMatchObject({ later: false, sortOrder: 8 })
+  })
+
+  it('abgehakte gleiche Artikel auf der Zielliste stören nicht', () => {
+    const items = [item({ id: 'a', name: 'Milch' }), item({ id: 'b', listId: 'X', name: 'Milch', checked: true })]
+    expect([...planMove(items, 'a', 'X').keys()]).toEqual(['a'])
   })
 })

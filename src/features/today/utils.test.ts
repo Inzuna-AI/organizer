@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ORDER, moveSection, normalizeOrder } from './utils'
+import { moveEntry } from '@/lib/order'
+import { DEFAULT_ORDER, normalizeOrder } from './utils'
 
 describe('Reihenfolge der Abschnitte', () => {
   it('ohne Speicherstand: Standard', () => {
@@ -17,9 +18,9 @@ describe('Reihenfolge der Abschnitte', () => {
   })
 
   it('verschieben', () => {
-    expect(moveSection(['events', 'overdue', 'today'] as never, 2, -1)).toEqual(['events', 'today', 'overdue'])
+    expect(moveEntry(['events', 'overdue', 'today'] as never, 2, -1)).toEqual(['events', 'today', 'overdue'])
     const o = DEFAULT_ORDER
-    expect(moveSection(o, 0, -1)).toBe(o)
-    expect(moveSection(o, o.length - 1, 1)).toBe(o)
+    expect(moveEntry(o, 0, -1)).toBe(o)
+    expect(moveEntry(o, o.length - 1, 1)).toBe(o)
   })
 })

@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { motion, useMotionValue, useTransform, type PanInfo } from 'motion/react'
-import type { ShoppingItem } from '@/types/data'
+import type { ShoppingItem, ShoppingList } from '@/types/data'
+import { Chip } from '@/components/ui/Chip'
 
 const SWIPE_DELETE_PX = 90
 const SWIPE_LATER_PX = 90
@@ -12,6 +13,9 @@ interface Props {
   /** Wischen nach rechts: unter „Nächster Einkauf“ ablegen bzw. (bei zurückgestellten) auf die Liste holen */
   onLater?: () => void
   onSave: (input: { name: string; quantity: string; note: string }) => void
+  /** Andere Listen, auf die der Artikel beim Bearbeiten verschoben werden kann */
+  moveTargets?: ShoppingList[]
+  onMove?: (target: ShoppingList, input: { name: string; quantity: string; note: string }) => void
   /** Griff zum Sortieren (nur bei offenen Artikeln) */
   onHandleDown?: (e: PointerEvent) => void
 }
@@ -20,7 +24,7 @@ interface Props {
  * Inhalt einer Zeile: Checkbox (bei „Nächster Einkauf“ ein ↑ zum Zurückholen), Text (antippen = bearbeiten),
  * Wischen nach links = löschen, nach rechts = für den nächsten Einkauf zurückstellen bzw. zurückholen.
  */
-export function ItemRow({ item, onToggle, onDelete, onSave, onLater, onHandleDown }: Props) {
+export function ItemRow({ item, onToggle, onDelete, onSave, onLater, moveTargets = [], onMove, onHandleDown }: Props) {
   const [editing, setEditing] = useState(false)
   const x = useMotionValue(0)
   const bgOpacity = useTransform(x, [-SWIPE_DELETE_PX, -20, 0], [1, 0.4, 0])
@@ -35,7 +39,15 @@ export function ItemRow({ item, onToggle, onDelete, onSave, onLater, onHandleDow
   }
 
   if (editing) {
-    return <ItemEditor item={item} onCancel={() => setEditing(false)} onSave={(v) => (onSave(v), setEditing(false))} />
+    return (
+      <ItemEditor
+        item={item}
+        moveTargets={onMove ? moveTargets : []}
+        onMove={(target, v) => onMove?.(target, v)}
+        onCancel={() => setEditing(false)}
+        onSave={(v) => (onSave(v), setEditing(false))}
+      />
+    )
   }
 
   const checked = item.checked
@@ -162,10 +174,14 @@ export function ItemRow({ item, onToggle, onDelete, onSave, onLater, onHandleDow
 
 function ItemEditor({
   item,
+  moveTargets,
+  onMove,
   onSave,
   onCancel,
 }: {
   item: ShoppingItem
+  moveTargets: ShoppingList[]
+  onMove: (target: ShoppingList, v: { name: string; quantity: string; note: string }) => void
   onSave: (v: { name: string; quantity: string; note: string }) => void
   onCancel: () => void
 }) {
@@ -199,6 +215,16 @@ function ItemEditor({
           onChange={(e) => setNote(e.target.value)}
         />
       </div>
+      {moveTargets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Auf andere Liste verschieben">
+          <span className="text-sm text-slate-500">Verschieben nach</span>
+          {moveTargets.map((l) => (
+            <Chip key={l.id} active={false} onClick={() => onMove(l, { name, quantity, note })}>
+              → {l.name}
+            </Chip>
+          ))}
+        </div>
+      )}
       <div className="flex justify-end gap-2">
         <button
           type="button"

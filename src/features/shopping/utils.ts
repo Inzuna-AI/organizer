@@ -116,8 +116,39 @@ export function suggest(items: ShoppingItem[], listId: string, query: string, li
     .map((x) => x.s)
 }
 
-/** Neue Reihenfolge der offenen Artikel → nur geänderte sortOrder-Werte (1..n). */
-export function reorderChanges(open: ShoppingItem[], orderedIds: string[]): Map<string, number> {
+/**
+ * Artikel auf eine andere Liste verschieben (ans Ende, „Nächster Einkauf“ bleibt „Nächster Einkauf“).
+ * Steht er dort schon offen, werden beide zusammengefasst: Mengen mit „ + “, der verschobene entfällt.
+ * Ergebnis: Änderungen je Datensatz; leer = nichts zu tun.
+ */
+export function planMove(items: ShoppingItem[], id: string, targetListId: string): Map<string, Partial<ShoppingItem>> {
+  const changes = new Map<string, Partial<ShoppingItem>>()
+  const item = items.find((i) => i.id === id && !i.deleted)
+  if (!item || item.listId === targetListId) return changes
+  const later = !item.checked && !!item.later
+  const key = nameKey(item.name)
+  const { open, later: waiting } = splitItems(items, targetListId)
+  const twin = item.checked ? undefined : [...open, ...waiting].find((i) => nameKey(i.name) === key)
+  if (!twin) {
+    changes.set(id, { listId: targetListId, sortOrder: nextOpenSortOrder(items, targetListId, later) })
+    return changes
+  }
+  const merged: Partial<ShoppingItem> = {
+    quantity: [twin.quantity, item.quantity].filter(Boolean).join(' + '),
+    note: [...new Set([twin.note, item.note].filter(Boolean))].join(', '),
+  }
+  // Einer der beiden wird jetzt gebraucht → auf die aktuelle Liste
+  if (twin.later && !later) {
+    merged.later = false
+    merged.sortOrder = nextOpenSortOrder(items, targetListId)
+  }
+  changes.set(twin.id, merged)
+  changes.set(id, { deleted: true })
+  return changes
+}
+
+/** Neue Reihenfolge (offene Artikel oder Listen) → nur geänderte sortOrder-Werte (1..n). */
+export function reorderChanges(open: Array<{ id: string; sortOrder: number }>, orderedIds: string[]): Map<string, number> {
   const current = new Map(open.map((i) => [i.id, i.sortOrder]))
   const changes = new Map<string, number>()
   orderedIds.forEach((id, idx) => {

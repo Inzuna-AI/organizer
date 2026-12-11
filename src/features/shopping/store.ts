@@ -5,7 +5,7 @@ import type { DataFile, ShoppingItem, ShoppingList } from '@/types/data'
 import { nowIso } from '@/lib/dates'
 import { alive, newBase, tombstone, touch, updateById } from '@/lib/records'
 import { currentPersonId, updateData, useAppStore } from '@/store'
-import { nextOpenSortOrder, planAdd, reorderChanges, sortLists, splitItems } from './utils'
+import { nextOpenSortOrder, planAdd, planMove, reorderChanges, sortLists, splitItems } from './utils'
 
 export function useShoppingLists(): ShoppingList[] {
   const lists = useAppStore((s) => s.data?.shoppingLists)
@@ -139,6 +139,39 @@ export const shoppingActions = {
     }))
   },
 
+  /**
+   * Artikel auf eine andere Liste verschieben, `input` = dabei noch geänderte Angaben.
+   * Gibt die betroffenen Datensätze im alten Stand zurück (für „Rückgängig“).
+   */
+  move(id: string, targetListId: string, input?: Required<ItemInput>): ShoppingItem[] {
+    const me = currentPersonId()
+    let before: ShoppingItem[] = []
+    updateData((d) => {
+      const name = input?.name.trim()
+      const items = d.shoppingItems.map((i) =>
+        i.id === id && input && name ? { ...i, name, quantity: input.quantity.trim(), note: input.note.trim() } : i,
+      )
+      const changes = planMove(items, id, targetListId)
+      if (changes.size === 0) return d
+      before = d.shoppingItems.filter((i) => changes.has(i.id))
+      return {
+        ...d,
+        shoppingItems: items.map((i) => (changes.has(i.id) ? touch(i, me, changes.get(i.id)) : i)),
+      }
+    })
+    return before
+  },
+
+  /** „Rückgängig“ nach dem Verschieben: alten Stand wiederherstellen (mit neuem Zeitstempel) */
+  revert(before: ShoppingItem[]) {
+    const me = currentPersonId()
+    const old = new Map(before.map((i) => [i.id, i]))
+    updateData((d) => ({
+      ...d,
+      shoppingItems: d.shoppingItems.map((i) => (old.has(i.id) ? touch(old.get(i.id)!, me) : i)),
+    }))
+  },
+
   remove(id: string) {
     const me = currentPersonId()
     updateData((d) => ({
@@ -203,6 +236,21 @@ export const shoppingActions = {
     const trimmed = name.trim()
     if (!trimmed) return
     updateData((d) => ({ ...d, shoppingLists: updateById(d.shoppingLists, id, me, { name: trimmed }) }))
+  },
+
+  /** Reihenfolge der Listen speichern (gilt für beide, nur geänderte Datensätze). */
+  reorderLists(orderedIds: string[]) {
+    const me = currentPersonId()
+    updateData((d) => {
+      const changes = reorderChanges(alive(d.shoppingLists), orderedIds)
+      if (changes.size === 0) return d
+      return {
+        ...d,
+        shoppingLists: d.shoppingLists.map((l) =>
+          changes.has(l.id) ? touch(l, me, { sortOrder: changes.get(l.id)! }) : l,
+        ),
+      }
+    })
   },
 
   /** Liste samt Artikeln löschen. */

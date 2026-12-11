@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { AnimatePresence, LayoutGroup, motion, Reorder, useDragControls } from 'motion/react'
-import type { ShoppingItem } from '@/types/data'
+import type { ShoppingItem, ShoppingList } from '@/types/data'
 import { loadPref, savePref } from '@/lib/storage'
 import { Chip } from '@/components/ui/Chip'
+import { OrderSheet } from '@/components/ui/OrderSheet'
 import { DEFAULT_POLL_MS, setSyncInterval } from '@/store'
 import { shoppingActions, useAllShoppingItems, useListItems, useShoppingLists } from './store'
 import { AddItemInput } from './components/AddItemInput'
@@ -12,6 +13,13 @@ import { ItemRow } from './components/ItemRow'
 const SHOPPING_POLL_MS = 10_000
 const UNDO_MS = 5000
 
+/** Hinweis mit „Rückgängig“ */
+type Undo =
+  | { kind: 'deleted' | 'later'; id: string; name: string }
+  | { kind: 'moved'; name: string; to: string; before: ShoppingItem[] }
+
+type MoveHandler = (item: ShoppingItem, target: ShoppingList, input: { name: string; quantity: string; note: string }) => void
+
 const spring = { type: 'spring', stiffness: 500, damping: 40 } as const
 
 export function ShoppingPage() {
@@ -20,12 +28,14 @@ export function ShoppingPage() {
   const [selected, setSelectedState] = useState<string | null>(() => loadPref<string | null>('shoppingList', null))
   const listId = lists.find((l) => l.id === selected)?.id ?? lists[0]?.id ?? null
   const list = lists.find((l) => l.id === listId) ?? null
+  const otherLists = lists.filter((l) => l.id !== listId)
   const { open, later, checked } = useListItems(listId)
 
   const [doneOpen, setDoneOpenState] = useState<boolean>(() => loadPref('shoppingDoneOpen', true))
   const [laterOpen, setLaterOpenState] = useState<boolean>(() => loadPref('shoppingLaterOpen', true))
   const [addLater, setAddLaterState] = useState<boolean>(() => loadPref('shoppingAddLater', false))
-  const [undo, setUndo] = useState<{ id: string; name: string; kind: 'deleted' | 'later' } | null>(null)
+  const [undo, setUndo] = useState<Undo | null>(null)
+  const [sortingLists, setSortingLists] = useState(false)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -56,7 +66,7 @@ export function ShoppingPage() {
     savePref('shoppingAddLater', v)
   }
 
-  function showUndo(u: { id: string; name: string; kind: 'deleted' | 'later' }) {
+  function showUndo(u: Undo) {
     setUndo(u)
     if (undoTimer.current) clearTimeout(undoTimer.current)
     undoTimer.current = setTimeout(() => setUndo(null), UNDO_MS)
@@ -73,11 +83,23 @@ export function ShoppingPage() {
     showUndo({ id: item.id, name: item.name, kind: 'later' })
   }
 
+  const move: MoveHandler = (item, target, input) => {
+    const before = shoppingActions.move(item.id, target.id, input)
+    if (before.length > 0) showUndo({ kind: 'moved', name: input.name.trim() || item.name, to: target.name, before })
+  }
+
   function onUndo() {
     if (!undo) return
-    if (undo.kind === 'deleted') shoppingActions.restore(undo.id)
+    if (undo.kind === 'moved') shoppingActions.revert(undo.before)
+    else if (undo.kind === 'deleted') shoppingActions.restore(undo.id)
     else shoppingActions.setLater(undo.id, false)
     setUndo(null)
+  }
+
+  function openSorting() {
+    // Angezeigte Liste festhalten, sonst springt die Ansicht auf die neue erste Liste
+    if (listId) select(listId)
+    setSortingLists(true)
   }
 
   function newList() {
@@ -131,7 +153,16 @@ export function ShoppingPage() {
             {checked.length > 0 ? 'Alles eingekauft. 🎉' : 'Die Liste ist leer.'}
           </p>
         ) : (
-          listId && <OpenItems listId={listId} items={open} onDelete={remove} onLater={defer} />
+          listId && (
+            <OpenItems
+              listId={listId}
+              items={open}
+              moveTargets={otherLists}
+              onMove={move}
+              onDelete={remove}
+              onLater={defer}
+            />
+          )
         )}
 
         {later.length > 0 && (
@@ -174,6 +205,8 @@ export function ShoppingPage() {
                         item={item}
                         onToggle={() => shoppingActions.setLater(item.id, false)}
                         onLater={() => shoppingActions.setLater(item.id, false)}
+                        moveTargets={otherLists}
+                        onMove={(target, v) => move(item, target, v)}
                         onDelete={() => remove(item)}
                         onSave={(v) => shoppingActions.save(item.id, v)}
                       />
@@ -230,7 +263,12 @@ export function ShoppingPage() {
       </LayoutGroup>
 
       {list && (
-        <div className="flex justify-center gap-4 pt-4 text-sm">
+        <div className="flex flex-wrap justify-center gap-x-4 pt-4 text-sm">
+          {lists.length > 1 && (
+            <button type="button" onClick={openSorting} className="min-h-11 px-2 text-slate-500">
+              ⇅ Listen sortieren
+            </button>
+          )}
           <button type="button" onClick={renameList} className="min-h-11 px-2 text-slate-500">
             Liste umbenennen
           </button>
@@ -239,6 +277,15 @@ export function ShoppingPage() {
           </button>
         </div>
       )}
+
+      <OrderSheet
+        open={sortingLists}
+        title="Listen sortieren"
+        hint="Gilt für alle Geräte. Die oberste Liste steht ganz links."
+        items={lists.map((l) => ({ key: l.id, label: l.name }))}
+        onChange={shoppingActions.reorderLists}
+        onClose={() => setSortingLists(false)}
+      />
 
       <AnimatePresence>
         {undo && (
@@ -250,7 +297,7 @@ export function ShoppingPage() {
             className="bottom-above-nav fixed right-4 left-4 z-30 mx-auto lg:left-60 flex max-w-md items-center gap-3 rounded-xl bg-slate-800 py-2 pr-2 pl-4 text-sm text-white shadow-lg dark:bg-slate-200"
           >
             <span className="min-w-0 flex-1 truncate">
-              „{undo.name}“ {undo.kind === 'deleted' ? 'gelöscht' : '→ Nächster Einkauf'}
+              „{undo.name}“ {undo.kind === 'deleted' ? 'gelöscht' : undo.kind === 'moved' ? `→ ${undo.to}` : '→ Nächster Einkauf'}
             </span>
             <button
               type="button"
@@ -271,11 +318,15 @@ export function ShoppingPage() {
 function OpenItems({
   listId,
   items,
+  moveTargets,
+  onMove,
   onDelete,
   onLater,
 }: {
   listId: string
   items: ShoppingItem[]
+  moveTargets: ShoppingList[]
+  onMove: MoveHandler
   onDelete: (item: ShoppingItem) => void
   onLater: (item: ShoppingItem) => void
 }) {
@@ -301,6 +352,8 @@ function OpenItems({
             <OpenItem
               key={id}
               item={item}
+              moveTargets={moveTargets}
+              onMove={(target, v) => onMove(item, target, v)}
               onDragEnd={onDragEnd}
               onDelete={() => onDelete(item)}
               onLater={() => onLater(item)}
@@ -314,11 +367,15 @@ function OpenItems({
 
 function OpenItem({
   item,
+  moveTargets,
+  onMove,
   onDragEnd,
   onDelete,
   onLater,
 }: {
   item: ShoppingItem
+  moveTargets: ShoppingList[]
+  onMove: (target: ShoppingList, input: { name: string; quantity: string; note: string }) => void
   onDragEnd: () => void
   onDelete: () => void
   onLater: () => void
@@ -341,6 +398,8 @@ function OpenItem({
         onToggle={() => shoppingActions.setChecked(item.id, true)}
         onDelete={onDelete}
         onLater={onLater}
+        moveTargets={moveTargets}
+        onMove={onMove}
         onSave={(v) => shoppingActions.save(item.id, v)}
         onHandleDown={(e: PointerEvent) => controls.start(e)}
       />

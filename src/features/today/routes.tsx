@@ -11,8 +11,10 @@ import { instanceKey, TaskItem, TaskSortChips, todayBuckets, useTaskInstances, u
 import { EventItem, useEventsBetween } from '@/features/events'
 import { useSharedPersonIds } from '@/features/persons'
 import { MealsTodaySection } from '@/features/meals'
-import { OrderSheet } from './components/OrderSheet'
-import { normalizeOrder, type TodaySection } from './utils'
+import { OrderSheet } from '@/components/ui/OrderSheet'
+import { DEFAULT_ORDER, normalizeOrder, TODAY_SECTIONS, type TodaySection } from './utils'
+
+const SECTION_LABEL = new Map(TODAY_SECTIONS.map((s) => [s.key, s.label]))
 
 export function TodayPage() {
   const me = useMe()
@@ -218,7 +220,15 @@ export function TodayPage() {
         </button>
       </div>
 
-      <OrderSheet open={sorting} order={order} onChange={setOrder} onClose={() => setSorting(false)} />
+      <OrderSheet
+        open={sorting}
+        title="Reihenfolge anpassen"
+        hint="Gilt nur auf diesem Gerät. Leere Abschnitte werden in „Heute“ ausgeblendet."
+        items={order.map((key) => ({ key, label: SECTION_LABEL.get(key)! }))}
+        defaultOrder={DEFAULT_ORDER}
+        onChange={setOrder}
+        onClose={() => setSorting(false)}
+      />
 
       <FabChoice
         label="Neuer Termin oder neue Aufgabe für heute"
