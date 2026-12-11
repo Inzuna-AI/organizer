@@ -2,13 +2,13 @@
 
 Gemeinsamer Haushalts-Organizer für zwei Personen als Web-App (PWA). Kein Login; die Daten liegen als `data.json` in einem privaten GitHub-Repository.
 
-Details zu Aufbau, Datenmodell und Phasen: [CLAUDE.md](CLAUDE.md) · Versionen: [CHANGELOG.md](CHANGELOG.md)
+Aufbau, Regeln und Datenmodell: [CLAUDE.md](CLAUDE.md) · Umsetzungsdetails: [docs/UMSETZUNG.md](docs/UMSETZUNG.md) · Versionen: [CHANGELOG.md](CHANGELOG.md)
 
-**Neu bei GitHub?** Die Schritt-für-Schritt-Anleitung (Repos anlegen, Token, Handys) steht in [docs/ANLEITUNG-GITHUB.md](docs/ANLEITUNG-GITHUB.md).
+**Neues Handy, Token erneuern, Rollback, Fehlerhilfe:** Die Schritt-für-Schritt-Anleitung steht in [docs/ANLEITUNG-GITHUB.md](docs/ANLEITUNG-GITHUB.md).
 
 ## Lokal entwickeln und testen
 
-Voraussetzung: Node.js 20 oder neuer.
+Voraussetzung: Node.js 24.
 
 ```bash
 npm install
@@ -42,9 +42,9 @@ Der Token wird nur im Browser des Geräts gespeichert (localStorage), nie im Cod
 Im Repo `organizer`: Settings → Pages → Source: **GitHub Actions**. Danach stellt jeder Push auf `main` die App unter `https://<benutzer>.github.io/organizer/` online.
 
 ## Release (Version archivieren)
-1. Version in `package.json` erhöhen
+1. Version erhöhen: `npm version X.Y.Z --no-git-tag-version`
 2. Eintrag in `CHANGELOG.md` ergänzen
-3. Tag setzen und pushen: `git tag v0.1.0 && git push origin v0.1.0`
+3. Tag setzen und pushen: `git tag vX.Y.Z && git push origin vX.Y.Z`
 
 Der Workflow **Release** baut, testet und legt ein GitHub Release mit `organizer-vX.Y.Z.zip` an.
 
