@@ -129,7 +129,7 @@ Hinweise zur Umsetzung:
 - Logik rein in `lib/periods.ts` (App und notify). Speicherung über die normale Serienlogik von `lib/recurrence.ts`: Occurrence-Schlüssel ist der erste Tag des Zeitraums. `periodInterval` rechnet die RRULE-Monate in Zeiträume um (Quartal = 3).
 - Listen (`periodInstances`): der laufende Zeitraum; ist er erledigt/ausgelassen oder hat die Serie noch nicht begonnen, zusätzlich der nächste offene; dazu alle erledigten. Verpasste Serien-Zeiträume verfallen still, einmalige gelten nach Ablauf als überfällig.
 - Nicht im Kalender, keine Erinnerungen (`ReminderField` ausgeblendet), nicht in der täglichen Zusammenfassung (`slotsBetween`/`overdueSlots` überspringen sie). Benachrichtigungen nennen den Zeitraum („· Diese Woche“); `period` ist in `WATCHED`. Rotation nach Position des Zeitraums in der Serie.
-- Formular: Umschalter „Fester Tag / Zeitraum“ (`PeriodField`), „Neu“ mit `?zeitraum=1` startet im Zeitraum-Modus. Auswahl: 8 Wochen, 12 Monate, 6 Quartale, 4 Halbjahre, 3 Jahre ab heute. Kein „Nur diesen Termin“; pro Zeitraum gibt es „Diesmal auslassen“ und „Diesmal zuständig“.
+- Formular: Auswahl „Festes Datum / Zeitraum / Dauerhaft / Inbox“ (`KINDS` in `TaskForm`, Zeitraum über `PeriodField`). Bei „Festes Datum“ ist das Datum Pflicht (leer = heute vorgeschlagen), „Inbox“ speichert ohne Datum und ohne Wiederholung. „Neu“ mit `?zeitraum=1` startet im Zeitraum-Modus. Auswahl: 8 Wochen, 12 Monate, 6 Quartale, 4 Halbjahre, 3 Jahre ab heute. Kein „Nur diesen Termin“; pro Zeitraum gibt es „Diesmal auslassen“ und „Diesmal zuständig“.
 
 ## Komfort (`v1.5.0`, abgeschlossen am 20.11.2026)
 - [x] Heute: alle Abschnitte einklappbar (Pref `todayCollapsed`, Baustein `components/ui/CollapsibleSection.tsx`)

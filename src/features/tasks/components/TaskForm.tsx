@@ -48,6 +48,21 @@ interface Props {
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high']
 
+/** Wann: festes Datum, Zeitraum („irgendwann diese Woche“), dauerhaft (ohne Frist) oder Inbox (noch ohne Datum) */
+type Kind = 'day' | 'period' | 'ongoing' | 'inbox'
+
+const KINDS: ReadonlyArray<{ key: Kind; label: string }> = [
+  { key: 'day', label: '📅 Festes Datum' },
+  { key: 'period', label: '🗓️ Zeitraum' },
+  { key: 'ongoing', label: '∞ Dauerhaft' },
+  { key: 'inbox', label: '📥 Inbox' },
+]
+
+function initialKind(initial: Task | undefined, defaults: Props['defaults']): Kind {
+  if (initial) return isOngoing(initial) ? 'ongoing' : isPeriodTask(initial) ? 'period' : initial.startAt ? 'day' : 'inbox'
+  return defaults?.period ? 'period' : defaults?.date ? 'day' : 'inbox'
+}
+
 export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit }: Props) {
   const rooms = useRooms()
   const persons = usePersons()
@@ -78,14 +93,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
   )
   const ruleDate = seriesDate ?? date
   const today = berlinDateString()
-  // Fester Tag, Zeitraum („irgendwann diese Woche“) oder dauerhaft (ohne Frist)
-  const [kind, setKind] = useState<'day' | 'period' | 'ongoing'>(() =>
-    initial && isOngoing(initial)
-      ? 'ongoing'
-      : (initial ? isPeriodTask(initial) : !!defaults?.period)
-        ? 'period'
-        : 'day',
-  )
+  const [kind, setKind] = useState<Kind>(() => initialKind(initial, defaults))
   const [period, setPeriod] = useState<PeriodValue>(() =>
     initial && isPeriodTask(initial)
       ? {
@@ -96,6 +104,12 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
         }
       : { unit: 'week', from: periodStartOf(today, 'week'), repeat: null, rotation: false },
   )
+
+  function changeKind(k: Kind) {
+    // „Festes Datum“ braucht eins: heute vorschlagen
+    if (k === 'day' && !date) setDate(today)
+    setKind(k)
+  }
 
   function changeRecurrence(v: RecurrenceValue) {
     // Eine Serie braucht einen Starttermin
@@ -153,19 +167,28 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
       })
       return
     }
+    if (kind === 'inbox') {
+      onSubmit({
+        ...common,
+        startAt: null,
+        allDay: false,
+        period: null,
+        ongoing: undefined,
+        recurrenceRule: null,
+        recurrenceMode: 'fixed',
+        rotation: false,
+        // Bleiben gemerkt, bis die Aufgabe ein Datum bekommt
+        reminderTimes: normalizeFixedReminders(reminderTimes),
+      })
+      return
+    }
     const { startAt, allDay } = buildStartAt(date, time)
     onSubmit({
+      ...common,
       period: null,
       ongoing: undefined,
-      title: title.trim(),
-      description: description.trim(),
-      roomId: roomId || null,
-      priority,
       startAt,
       allDay,
-      durationMin: duration ? Number(duration) : null,
-      assigneeIds,
-      checklist: checklist.filter((i) => i.title.trim()).map((i) => ({ ...i, title: i.title.trim() })),
       recurrenceRule: recurrence.spec && startAt ? buildRule(recurrence.spec, ruleDate || date, recurrence.mode) : null,
       recurrenceMode: recurrence.mode,
       rotation: recurrence.rotation && assigneeIds.length >= 2,
@@ -192,20 +215,18 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
 
       <Card>
         <div className="space-y-4">
-          <div className="grid grid-cols-3 rounded-xl bg-slate-200 p-1" role="group" aria-label="Wann">
-            {(
-              [
-                { k: 'day', label: 'Fester Tag' },
-                { k: 'period', label: 'Zeitraum' },
-                { k: 'ongoing', label: 'Dauerhaft' },
-              ] as const
-            ).map((o) => (
+          <div
+            className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1 sm:grid-cols-4"
+            role="group"
+            aria-label="Wann"
+          >
+            {KINDS.map((o) => (
               <button
-                key={o.k}
+                key={o.key}
                 type="button"
-                aria-pressed={kind === o.k}
-                onClick={() => setKind(o.k)}
-                className={`min-h-10 rounded-lg text-sm font-medium ${kind === o.k ? 'bg-white shadow-sm' : 'text-slate-600'}`}
+                aria-pressed={kind === o.key}
+                onClick={() => changeKind(o.key)}
+                className={`min-h-10 rounded-lg text-sm font-medium ${kind === o.key ? 'bg-white shadow-sm' : 'text-slate-600'}`}
               >
                 {o.label}
               </button>
@@ -218,10 +239,21 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
               Ohne Termin und ohne Frist. Steht immer ganz oben unter Aufgaben → Zeitraum und lässt sich dort für heute
               vornehmen. Abhaken gilt nur für den Tag, danach ist sie wieder offen.
             </p>
+          ) : kind === 'inbox' ? (
+            <p className="text-sm text-slate-500">
+              Aufgabe ohne Datum. Sie wartet unter Aufgaben → Inbox, bis du ihr ein Datum gibst oder sie erledigst.
+              {initial?.recurrenceRule && ' Die Wiederholung wird beim Speichern entfernt.'}
+            </p>
           ) : (
             <>
               <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-                <TextField label="Datum" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                <TextField
+                  label="Datum"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
                 <TextField
                   label="Uhrzeit"
                   type="time"
@@ -231,21 +263,8 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
                 />
               </div>
               <p className="-mt-2 text-xs text-slate-500">
-                {date ? (time ? '' : 'Ohne Uhrzeit = ganztägig.') : 'Ohne Datum landet die Aufgabe in der Inbox.'}
+                {date ? (time ? '' : 'Ohne Uhrzeit = ganztägig.') : 'Noch kein Datum? Dann oben „Inbox“ wählen.'}
               </p>
-              {date && !recurrence.spec && (
-                <Button
-                  variant="ghost"
-                  className="-mt-2"
-                  onClick={() => {
-                    setDate('')
-                    setTime('')
-                    setRecurrence((r) => ({ ...r, spec: null }))
-                  }}
-                >
-                  Datum entfernen (in die Inbox)
-                </Button>
-              )}
             </>
           )}
           <SelectField label="Dauer" value={duration} onChange={(e) => setDuration(e.target.value)}>

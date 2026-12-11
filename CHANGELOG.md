@@ -3,6 +3,14 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.21.0] – 2026-12-11
+
+### Neu
+- Aufgaben: „Inbox“ ist beim Anlegen und Bearbeiten eine eigene Auswahl neben „Festes Datum“, „Zeitraum“ und „Dauerhaft“. Inbox = Aufgabe ohne Datum
+
+### Geändert
+- Aufgaben: Bei „Festes Datum“ ist das Datum Pflicht, ohne Eintrag wird heute vorgeschlagen. Der Knopf „Datum entfernen (in die Inbox)“ entfällt
+
 ## [1.20.0] – 2026-12-11
 
 ### Geändert
