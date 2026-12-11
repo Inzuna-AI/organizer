@@ -448,7 +448,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 |---|---|
 | `setup`, `settings`, Sync, Suche, Dark Mode, Backup | Phase 1, Phase 5 |
 | `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Sortierung und Kinder |
-| `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen |
+| `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen, PC-Ansicht (Kacheln) |
 | `calendar`, `events`, `timetable` | Phase 3, Termine im Kalender, Notizen und Feiertage, Stundenplan |
 | `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren |
 | `meals` | Essensplaner, Stundenplan (Zutaten-Eingabe) |

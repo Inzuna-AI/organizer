@@ -2,10 +2,10 @@
 // Jedes Gericht und jedes Mittagessen ist ein eigener Datensatz und wird beim Sync einzeln zusammengeführt.
 import { useMemo } from 'react'
 import type { Meal, Recipe } from '@/types/data'
-import { nowIso } from '@/lib/dates'
+import { addDays, nowIso } from '@/lib/dates'
 import { newBase, tombstone, touch, updateById } from '@/lib/records'
 import { currentPersonId, updateData, useAppStore } from '@/store'
-import { cleanRecipe, isDish, mealId, mealsByDate, sortRecipes, soonList, type RecipeDraft } from './utils'
+import { cleanRecipe, isDish, mealId, mealsByDate, sortRecipes, soonList, weekDates, weekStart, type RecipeDraft } from './utils'
 
 /** Alle Gerichte inkl. gelöschter (geplante Mittagessen zeigen auch gelöschte Gerichte noch an) */
 export function useAllRecipes(): Recipe[] {
@@ -137,4 +137,11 @@ export const mealActions = {
       return { ...d, meals }
     })
   },
+}
+
+/** Wird der Essensplaner genutzt (Gerichte vorhanden oder heute/morgen bzw. diese Woche etwas geplant)? Für „Heute“ */
+export function useMealsInUse(today: string, week: boolean): boolean {
+  const byDate = useMealsByDate()
+  const days = [today, addDays(today, 1), ...(week ? weekDates(weekStart(today)) : [])]
+  return useRecipes().length > 0 || days.some((d) => byDate.has(d))
 }

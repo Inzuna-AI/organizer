@@ -3,6 +3,15 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.20.0] – 2026-12-11
+
+### Geändert
+- Heute am PC/Mac: Jede Kategorie ist eine eigene Kachel, verteilt über die ganze Bildschirmbreite (2 bis 4 Spalten je nach Fenstergröße). Das Handy bleibt unverändert
+- Heute am PC/Mac: Kacheln lassen sich per Drag and Drop frei anordnen (an der Kopfzeile ziehen). Die Anordnung merkt sich das Gerät, „↺ Anordnung zurücksetzen“ stellt die automatische Verteilung wieder her
+- Heute am PC/Mac: Essensplan der ganzen Woche statt nur heute und morgen
+- Heute am PC/Mac: neue Kacheln „Einkauf“ (offene Artikel je Liste, direkt abhakbar) und „Notizen“ (angeheftete und zuletzt geänderte)
+- Heute am PC/Mac: „Termine heute“ ist immer zu sehen, mit Link zum Kalender, „Inbox & Morgen“ ist einklappbar
+
 ## [1.19.1] – 2026-12-11
 
 ### Neu

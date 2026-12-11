@@ -156,3 +156,38 @@ export function reorderChanges(open: Array<{ id: string; sortOrder: number }>, o
   })
   return changes
 }
+
+export interface ListPreview {
+  list: ShoppingList
+  items: ShoppingItem[]
+  /** offene Artikel insgesamt */
+  openCount: number
+  /** offene Artikel, die nicht gezeigt werden */
+  more: number
+}
+
+/**
+ * Vorschau für „Heute“: pro Liste die ersten offenen Artikel in ihrer Reihenfolge, Listen ohne Artikel entfallen.
+ * `ticked` = in der Vorschau abgehakte Artikel, die an ihrem Platz stehen bleiben (und nicht als offen zählen).
+ */
+export function previewLists(
+  lists: ShoppingList[],
+  items: ShoppingItem[],
+  ticked: ReadonlySet<string>,
+  max = 8,
+): ListPreview[] {
+  return lists
+    .map((list) => {
+      const all = items
+        .filter((i) => !i.deleted && i.listId === list.id && (i.checked ? ticked.has(i.id) : !i.later))
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+      const shown = all.slice(0, max)
+      return {
+        list,
+        items: shown,
+        openCount: all.filter((i) => !i.checked).length,
+        more: all.slice(max).filter((i) => !i.checked).length,
+      }
+    })
+    .filter((p) => p.items.length > 0)
+}

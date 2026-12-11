@@ -60,7 +60,7 @@ export function TaskItem({ task, showDate = false }: Props) {
   }
 
   return (
-    <li className="relative overflow-hidden rounded-2xl">
+    <li className="@container relative overflow-hidden rounded-2xl">
       {swipe && (
         <motion.div
           aria-hidden="true"
@@ -119,9 +119,10 @@ export function TaskItem({ task, showDate = false }: Props) {
               {task.title}
             </p>
             {room && (
-              // Raum rechts neben den Personen: PC mit Namen, Handy nur das Symbol (Name steht dort in der Zeile darunter)
+              // Raum rechts neben den Personen: breite Zeilen mit Namen, schmale (Handy, Kacheln in Heute) nur das
+              // Symbol (Name steht dort in der Zeile darunter)
               <span className="flex h-7 shrink-0 items-center gap-1.5 text-xs text-slate-600" title={room.name}>
-                <span className="hidden max-w-40 truncate lg:inline">{room.name}</span>
+                <span className="hidden max-w-40 truncate @xl:inline">{room.name}</span>
                 <span aria-hidden="true" className="text-base leading-none">
                   {room.icon}
                 </span>
@@ -164,7 +165,7 @@ export function TaskItem({ task, showDate = false }: Props) {
               </span>
             )}
             {task.durationMin ? <span>{formatDuration(task.durationMin)}</span> : null}
-            {room && <span className="text-slate-600 lg:hidden">{room.name}</span>}
+            {room && <span className="text-slate-600 @xl:hidden">{room.name}</span>}
             {progress.total > 0 && (
               <span>
                 ☑ {progress.done}/{progress.total}

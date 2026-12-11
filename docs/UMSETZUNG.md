@@ -247,12 +247,16 @@ Hinweise zur Umsetzung:
 
 ## PC-Ansicht (`v1.11.0`)
 - [x] Ab 1024 px (Tailwind `lg:`) Seitenleiste statt unterer Leiste, Inhalt breiter; Handy unverändert, gleiche Daten und gleicher Sync
-- [x] Kalender volle Breite mit Inbox-Spalte, Stundenplan Mo–Fr nebeneinander, Heute zweispaltig, Notizen/Gerichte/Wochenplan als Raster
+- [x] Kalender volle Breite mit Inbox-Spalte, Stundenplan Mo–Fr nebeneinander, Heute als Kacheln (seit `v1.20.0`, vorher zweispaltig), Notizen/Gerichte/Wochenplan als Raster
 - [x] Maus: Zeiger und Hover wie `active:`
 
 Hinweise zur Umsetzung:
-- Breite pro Seite: `pageWidth` in `App.tsx` (Handy immer `max-w-xl`; PC: Kalender `none`, Heute/Notizen/Essen `6xl`, Listen `3xl`, Formulare/Einstellungen `2xl`). `SideNav` liegt neben `BottomNav` in `components/layout/BottomNav.tsx` (gleiche Einträge).
+- Breite pro Seite: `pageWidth` in `App.tsx` (Handy immer `max-w-xl`; PC: Kalender/Heute `none`, Notizen/Essen `6xl`, Listen `3xl`, Formulare/Einstellungen `2xl`). `SideNav` liegt neben `BottomNav` in `components/layout/BottomNav.tsx` (gleiche Einträge).
 - Wo sich nicht nur Klassen, sondern Aufbau ändert (Kalender-Inbox, Stundenplan), entscheidet `useWide()` aus `components/layout/useWide.ts` (gleiche Grenze 1024 px); `useMouse()` für Hinweistexte.
 - Schwebende Elemente (+, Rückgängig-Hinweise) nutzen die Klasse `bottom-above-nav` (`styles/index.css`), am PC sitzen sie unten am Rand. Neue Hinweise/Buttons dieser Art ebenfalls damit, Hinweise zusätzlich `lg:left-60`.
+- Heute (`v1.20.0`): Kachel-Aussehen per `lg:` in `CollapsibleSection`. Spaltenzahl aus `features/today/useColumns.ts` (2 ab 1024, 3 ab 1360, 4 ab 1680 px), `toColumns` füllt in der eingestellten Reihenfolge immer die kürzeste Spalte. Die geschätzten Höhen werden beim ersten Anzeigen festgehalten, damit beim Abhaken keine Kachel die Spalte wechselt.
+- Eigene Anordnung der Kacheln: `TileBoard` (Pointer-Events statt HTML-Drag; Maus an der Kopfzeile `data-tile-head`, Finger nur am Griff, Pfeiltasten auf dem Griff, Esc bricht ab). Beim Ziehen wird nicht umsortiert, eine Linie zeigt das Ziel. Gespeichert pro Gerät in der Pref `todayTiles` je Spaltenzahl, inklusive gerade ausgeblendeter Kacheln. Fehlt die Anordnung für eine Spaltenzahl, wird aus der einer anderen (`readingOrder`) automatisch verteilt.
+- Kacheln nur am PC (`pcOnly` in `TODAY_SECTIONS`, „Reihenfolge anpassen“ gibt es nur noch am Handy): `ShoppingTodaySection` (`previewLists`: bis 8 offene Artikel je Liste; hier Abgehaktes bleibt stehen, bis man die Seite verlässt) und `NotesTodaySection` (4 Zettel). `MealsWeekSection` ersetzt am PC `MealsTodaySection`.
+- `TaskItem` zeigt den Raumnamen oben rechts nach Breite der Zeile (`@container`, `@xl:`), nicht nach Fensterbreite: in schmalen Kacheln steht er wie am Handy in der Zeile darunter.
 - Kalender merkt das angezeigte Datum in der URL (`/kalender?datum=JJJJ-MM-TT`, `replace`; fehlt, solange der Zeitraum heute enthält). „Zurück“ aus Terminen/Aufgaben (Historie) landet so wieder dort; die Leiste öffnet `/kalender` = heute.
 - Hover: In `styles/index.css` bekommen die gängigen `active:bg-…`-Klassen bei Maus-Bedienung dieselbe Farbe als Hover; neue Komponenten brauchen meist kein eigenes `hover:`.

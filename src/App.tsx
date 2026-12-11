@@ -57,11 +57,11 @@ function parentOf(pathname: string): string | null {
 
 /**
  * Breite des Inhalts: auf dem Handy immer schmal (max-w-xl), am PC je nach Seite.
- * Kalender nutzt die volle Breite, Übersichten mit Kacheln/Spalten viel, Formulare wenig.
+ * Kalender und Heute (Kacheln) nutzen die volle Breite, Übersichten mit Kacheln/Spalten viel, Formulare wenig.
  */
 function pageWidth(pathname: string): string {
-  if (pathname === '/kalender') return 'lg:max-w-none'
-  if (pathname === '/' || pathname === '/notizen' || pathname === '/essen') return 'lg:max-w-6xl'
+  if (pathname === '/kalender' || pathname === '/') return 'lg:max-w-none'
+  if (pathname === '/notizen' || pathname === '/essen') return 'lg:max-w-6xl'
   if (pathname === '/aufgaben' || pathname === '/einkauf' || pathname === '/suche' || pathname.startsWith('/essen/tag/'))
     return 'lg:max-w-3xl'
   return 'lg:max-w-2xl'

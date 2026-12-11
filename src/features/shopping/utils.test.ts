@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ShoppingItem } from '@/types/data'
-import { nameKey, nextOpenSortOrder, planAdd, planMove, reorderChanges, splitItems, suggest } from './utils'
+import type { ShoppingItem, ShoppingList } from '@/types/data'
+import { nameKey, nextOpenSortOrder, planAdd, planMove, previewLists, reorderChanges, splitItems, suggest } from './utils'
 
 let n = 0
 function item(p: Partial<ShoppingItem>): ShoppingItem {
@@ -42,6 +42,32 @@ describe('splitItems', () => {
     const { open, checked } = splitItems(items, 'L')
     expect(open.map((i) => i.id)).toEqual(['b', 'a'])
     expect(checked.map((i) => i.id)).toEqual(['d', 'c'])
+  })
+})
+
+describe('previewLists', () => {
+  const list = (id: string): ShoppingList => ({ ...item({}), id, name: id, sortOrder: 1 })
+  const none = new Set<string>()
+
+  it('erste offene Artikel je Liste, ohne „Nächster Einkauf“, leere Listen entfallen', () => {
+    const items = [
+      item({ id: 'a', sortOrder: 2 }),
+      item({ id: 'b', sortOrder: 1 }),
+      item({ id: 'c', sortOrder: 3 }),
+      item({ later: true }),
+      item({ checked: true }),
+      item({ deleted: true }),
+      item({ listId: 'X', checked: true }),
+    ]
+    const [p, ...rest] = previewLists([list('L'), list('X')], items, none, 2)
+    expect(rest).toEqual([])
+    expect([p.items.map((i) => i.id), p.openCount, p.more]).toEqual([['b', 'a'], 3, 1])
+  })
+
+  it('hier Abgehaktes bleibt an seinem Platz, zählt aber nicht als offen', () => {
+    const items = [item({ id: 'a', sortOrder: 1, checked: true }), item({ id: 'b', sortOrder: 2 })]
+    const [p] = previewLists([list('L')], items, new Set(['a']))
+    expect([p.items.map((i) => i.id), p.openCount, p.more]).toEqual([['a', 'b'], 1, 0])
   })
 })
 

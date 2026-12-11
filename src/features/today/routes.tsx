@@ -10,11 +10,27 @@ import { useAppStore, useMe } from '@/store'
 import { instanceKey, TaskItem, TaskSortChips, todayBuckets, useTaskInstances, useTaskSort } from '@/features/tasks'
 import { EventItem, useEventsBetween } from '@/features/events'
 import { useSharedPersonIds } from '@/features/persons'
-import { MealsTodaySection } from '@/features/meals'
+import { MealsTodaySection, MealsWeekSection, useMealsInUse } from '@/features/meals'
+import { NotesTodaySection, useNotes } from '@/features/notes'
+import { ShoppingTodaySection, useAllShoppingItems } from '@/features/shopping'
 import { OrderSheet } from '@/components/ui/OrderSheet'
-import { DEFAULT_ORDER, normalizeOrder, TODAY_SECTIONS, type TodaySection } from './utils'
+import { useColumns } from './useColumns'
+import { TileBoard } from './components/TileBoard'
+import {
+  completeLayout,
+  DEFAULT_ORDER,
+  locateTile,
+  moveTile,
+  normalizeOrder,
+  parseLayouts,
+  readingOrder,
+  toColumns,
+  TODAY_SECTIONS,
+  type TileLayouts,
+  type TodaySection,
+} from './utils'
 
-const SECTION_LABEL = new Map(TODAY_SECTIONS.map((s) => [s.key, s.label]))
+const SECTION = new Map(TODAY_SECTIONS.map((s) => [s.key, s]))
 
 export function TodayPage() {
   const me = useMe()
@@ -46,6 +62,16 @@ export function TodayPage() {
   }
   const [sorting, setSorting] = useState(false)
 
+  // PC: Kacheln in mehreren Spalten über die ganze Breite
+  const columns = useColumns()
+  const wide = columns > 1
+  // Eigene Anordnung der Kacheln, je Spaltenzahl. Ohne eigene werden sie automatisch verteilt
+  const [layouts, setLayoutsState] = useState<TileLayouts>(() => parseLayouts(loadPref('todayTiles', null)))
+  const setLayouts = (l: TileLayouts) => {
+    setLayoutsState(l)
+    savePref('todayTiles', l)
+  }
+
   // Sortierung der Aufgaben-Abschnitte, eigene Wahl für Heute
   const { sort, setSort, sortList } = useTaskSort('todaySort')
 
@@ -68,23 +94,69 @@ export function TodayPage() {
     [allEvents, mineOnly, meId, shared],
   )
 
+  const mealsInUse = useMealsInUse(today, wide)
+  const noteCount = useNotes().length
+  const shoppingItems = useAllShoppingItems()
+
   // Feiertag oder besonderer Tag (Advent, Heiligabend, Silvester) heute oder morgen
   const holidayToday = holidayOn(today)
   const holidayTomorrow = holidayToday ? null : holidayOn(addDays(today, 1))
 
+  const links = (
+    <div className="grid grid-cols-2 gap-2 text-sm">
+      <Link
+        to="/aufgaben?ansicht=inbox"
+        className="flex min-h-12 items-center justify-between rounded-2xl border border-slate-200 bg-white px-4"
+      >
+        <span>📥 Inbox</span>
+        <span className="font-semibold">{b.inboxCount}</span>
+      </Link>
+      <Link
+        to="/aufgaben"
+        className="flex min-h-12 items-center justify-between rounded-2xl border border-slate-200 bg-white px-4"
+      >
+        <span>Morgen</span>
+        <span className="font-semibold">{b.tomorrowCount}</span>
+      </Link>
+    </div>
+  )
+
   const sections: Record<TodaySection, ReactNode> = {
-    events: events.length > 0 && (
-      <CollapsibleSection title={`Termine heute (${events.length})`} {...section('events')}>
-        <ul className="space-y-2">
-          {events.map((i) => (
-            <EventItem key={i.date ? `${i.event.id}:${i.date}` : i.event.id} instance={i} day={today} />
-          ))}
-        </ul>
+    events: (events.length > 0 || wide) && (
+      <CollapsibleSection
+        title={`Termine heute (${events.length})`}
+        icon="📅"
+        extra={
+          wide && (
+            <Link to="/kalender" className="text-xs text-brand-700">
+              Kalender
+            </Link>
+          )
+        }
+        {...section('events')}
+      >
+        {events.length > 0 ? (
+          <ul className="space-y-2">
+            {events.map((i) => (
+              <EventItem key={i.date ? `${i.event.id}:${i.date}` : i.event.id} instance={i} day={today} />
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">
+            Keine Termine heute.
+          </p>
+        )}
       </CollapsibleSection>
     ),
-    meal: <MealsTodaySection today={today} {...section('meal')} />,
+    meal:
+      mealsInUse &&
+      (wide ? (
+        <MealsWeekSection today={today} {...section('meal')} />
+      ) : (
+        <MealsTodaySection today={today} {...section('meal')} />
+      )),
     overdue: b.overdue.length > 0 && (
-      <CollapsibleSection title={`Überfällig (${b.overdue.length})`} tone="text-red-600" {...section('overdue')}>
+      <CollapsibleSection title={`Überfällig (${b.overdue.length})`} icon="⚠️" tone="text-red-600" {...section('overdue')}>
         <ul className="space-y-2">
           {b.overdue.map((t) => (
             <TaskItem key={instanceKey(t)} task={t} showDate />
@@ -93,7 +165,7 @@ export function TodayPage() {
       </CollapsibleSection>
     ),
     today: (
-      <CollapsibleSection title={`Aufgaben heute (${b.today.length})`} {...section('today')}>
+      <CollapsibleSection title={`Aufgaben heute (${b.today.length})`} icon="☑️" {...section('today')}>
         {b.today.length > 0 ? (
           <ul className="space-y-2">
             {b.today.map((t) => (
@@ -114,6 +186,7 @@ export function TodayPage() {
     period: b.period.length > 0 && (
       <CollapsibleSection
         title={`Im Zeitraum (${b.period.length})`}
+        icon="🗓️"
         extra={
           <Link to="/aufgaben?ansicht=zeitraum" className="text-xs text-brand-700">
             Alle anzeigen
@@ -128,26 +201,17 @@ export function TodayPage() {
         </ul>
       </CollapsibleSection>
     ),
-    links: (
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <Link
-          to="/aufgaben?ansicht=inbox"
-          className="flex min-h-12 items-center justify-between rounded-2xl border border-slate-200 bg-white px-4"
-        >
-          <span>📥 Inbox</span>
-          <span className="font-semibold">{b.inboxCount}</span>
-        </Link>
-        <Link
-          to="/aufgaben"
-          className="flex min-h-12 items-center justify-between rounded-2xl border border-slate-200 bg-white px-4"
-        >
-          <span>Morgen</span>
-          <span className="font-semibold">{b.tomorrowCount}</span>
-        </Link>
-      </div>
+    shopping: wide && <ShoppingTodaySection {...section('shopping')} />,
+    notes: wide && <NotesTodaySection {...section('notes')} />,
+    links: wide ? (
+      <CollapsibleSection title="Inbox & Morgen" icon="📥" {...section('links')}>
+        {links}
+      </CollapsibleSection>
+    ) : (
+      links
     ),
     done: b.doneToday.length > 0 && (
-      <CollapsibleSection title={`Erledigt heute (${b.doneToday.length})`} {...section('done')}>
+      <CollapsibleSection title={`Erledigt heute (${b.doneToday.length})`} icon="✅" {...section('done')}>
         <ul className="space-y-2">
           {b.doneToday.map((t) => (
             <TaskItem key={instanceKey(t)} task={t} />
@@ -157,8 +221,45 @@ export function TodayPage() {
     ),
   }
 
-  const visible = order.filter((k) => !!sections[k])
-  const leftCount = Math.ceil(visible.length / 2)
+  // Fenster jetzt mit anderer Spaltenzahl als beim Anordnen: die eigene Reihenfolge als Grundlage nehmen
+  const ownLayout = layouts[columns]
+  const otherLayout = layouts[columns - 1] ?? layouts[columns + 1] ?? layouts[columns - 2] ?? layouts[columns + 2]
+  const visible = (wide && otherLayout ? readingOrder(otherLayout) : order).filter((k) => !!sections[k])
+
+  // Geschätzte Höhe in Zeilen. Pro Abschnitt einmal festgehalten, damit beim Abhaken keine Kachel die Spalte wechselt
+  const rows: Record<TodaySection, number> = {
+    events: Math.max(1, events.length),
+    meal: 4.5,
+    overdue: b.overdue.length,
+    today: Math.max(1, b.today.length),
+    period: b.period.length,
+    shopping: Math.min(10, Math.max(1, shoppingItems.filter((i) => !i.deleted && !i.checked && !i.later).length * 0.55)),
+    notes: Math.max(1, Math.ceil(Math.min(4, noteCount) / 2) * 1.8),
+    links: 1,
+    done: b.doneToday.length,
+  }
+  const [heights] = useState(() => new Map<TodaySection, number>())
+  const height = (k: TodaySection) => {
+    if (!heights.has(k)) heights.set(k, 1 + (collapsed[k] ? 0 : rows[k]))
+    return heights.get(k)!
+  }
+
+  const tileColumns = ownLayout
+    ? ownLayout.map((c) => c.filter((k) => !!sections[k]))
+    : toColumns(visible, columns, height)
+
+  function moveTo(key: TodaySection, column: number, index: number) {
+    const from = locateTile(tileColumns, key)
+    if (from?.column === column && from.index === index) return
+    const base = ownLayout ?? completeLayout(tileColumns, columns)
+    setLayouts({ ...layouts, [columns]: moveTile(base, new Set(visible), key, column, index) })
+  }
+
+  function resetTiles() {
+    if (!window.confirm('Eigene Anordnung der Kacheln verwerfen?')) return
+    setLayouts({})
+    setOrder(DEFAULT_ORDER)
+  }
 
   return (
     <div className="space-y-5 p-4">
@@ -197,36 +298,48 @@ export function TodayPage() {
         </p>
       )}
 
-      {/* Handy: alle untereinander. PC: zwei Spalten, die erste Hälfte der Reihenfolge links */}
-      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-        {[visible.slice(0, leftCount), visible.slice(leftCount)].map((col, i) => (
-          <div key={i} className="space-y-5">
-            {col.map((k) => (
-              <Fragment key={k}>{sections[k]}</Fragment>
-            ))}
+      {/* Handy: alle untereinander. PC: Kacheln in 2 bis 4 Spalten, per Drag and Drop anzuordnen */}
+      {wide ? (
+        <TileBoard columns={tileColumns} tiles={sections} label={(k) => SECTION.get(k)!.label} onMove={moveTo} />
+      ) : (
+        visible.map((k) => <Fragment key={k}>{sections[k]}</Fragment>)
+      )}
+
+      <div className="space-y-5 lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2 lg:space-y-0 lg:pr-20">
+        <TaskSortChips value={sort} onChange={setSort} />
+
+        {wide ? (
+          Object.keys(layouts).length > 0 ? (
+            <button
+              type="button"
+              onClick={resetTiles}
+              className="min-h-11 rounded-xl px-4 text-sm text-slate-500 active:bg-slate-100"
+            >
+              ↺ Anordnung zurücksetzen
+            </button>
+          ) : (
+            <p className="text-xs text-slate-500">Tipp: Kacheln lassen sich an der Kopfzeile dorthin ziehen, wo ihr sie haben wollt.</p>
+          )
+        ) : (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setSorting(true)}
+              className="min-h-11 rounded-xl px-4 text-sm text-slate-500 active:bg-slate-100"
+            >
+              ⇅ Reihenfolge anpassen
+            </button>
           </div>
-        ))}
-      </div>
-
-      <TaskSortChips value={sort} onChange={setSort} />
-
-      <div className="flex justify-center">
-        <button
-          type="button"
-          onClick={() => setSorting(true)}
-          className="min-h-11 rounded-xl px-4 text-sm text-slate-500 active:bg-slate-100"
-        >
-          ⇅ Reihenfolge anpassen
-        </button>
+        )}
       </div>
 
       <OrderSheet
-        open={sorting}
+        open={sorting && !wide}
         title="Reihenfolge anpassen"
         hint="Gilt nur auf diesem Gerät. Leere Abschnitte werden in „Heute“ ausgeblendet."
-        items={order.map((key) => ({ key, label: SECTION_LABEL.get(key)! }))}
-        defaultOrder={DEFAULT_ORDER}
-        onChange={setOrder}
+        items={order.filter((key) => !SECTION.get(key)!.pcOnly).map((key) => ({ key, label: SECTION.get(key)!.label }))}
+        defaultOrder={DEFAULT_ORDER.filter((key) => !SECTION.get(key)!.pcOnly)}
+        onChange={(o) => setOrder(normalizeOrder(o))}
         onClose={() => setSorting(false)}
       />
 

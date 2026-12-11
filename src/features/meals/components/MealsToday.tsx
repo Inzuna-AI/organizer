@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { addDays } from '@/lib/dates'
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection'
-import { useMealsByDate, useRecipeMap, useRecipes } from '../store'
+import { useMealsByDate, useRecipeMap } from '../store'
 import { kindIcon, mealTitle } from '../utils'
 
 interface Props {
@@ -10,21 +10,20 @@ interface Props {
   onToggle: () => void
 }
 
-/** Abschnitt in „Heute“: Mittagessen heute und morgen (nur, wenn der Essensplaner genutzt wird) */
+/** Abschnitt in „Heute“: Mittagessen heute und morgen (nur anzeigen, wenn useMealsInUse) */
 export function MealsTodaySection({ today, open, onToggle }: Props) {
   const byDate = useMealsByDate()
   const recipes = useRecipeMap()
-  const hasRecipes = useRecipes().length > 0
   const tomorrow = addDays(today, 1)
   const days = [
     { date: today, label: 'Heute' },
     { date: tomorrow, label: 'Morgen' },
   ]
-  if (!hasRecipes && !byDate.has(today) && !byDate.has(tomorrow)) return null
 
   return (
     <CollapsibleSection
       title="Mittagessen"
+      icon="🍽️"
       open={open}
       onToggle={onToggle}
       extra={
