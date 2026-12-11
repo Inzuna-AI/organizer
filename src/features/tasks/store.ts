@@ -14,6 +14,7 @@ import {
   shiftedSeriesStart,
   shiftRule,
 } from '@/lib/recurrence'
+import { isOngoing } from '@/lib/periods'
 import { currentPersonId, updateData, useAppStore } from '@/store'
 import { createTask, listInstances, toTaskInstance, upsertOccurrence, type TaskInput, type TaskInstance } from './utils'
 
@@ -115,15 +116,16 @@ export const taskActions = {
   /**
    * Einen Termin einer Serie abhaken bzw. wieder öffnen.
    * after_completion: Abhaken legt den nächsten Termin fest (heute + Intervall).
+   * Daueraufgaben: date ist der Tag, an dem abgehakt wurde.
    */
   setInstanceDone(taskId: string, date: string, done: boolean) {
     const me = currentPersonId()
     updateData((d) => {
       const task = findTask(d, taskId)
-      if (!task || !isSeries(task)) return d
+      if (!task || !(isSeries(task) || isOngoing(task))) return d
       const now = nowIso()
 
-      if (isFixedSeries(task)) {
+      if (isFixedSeries(task) || isOngoing(task)) {
         return {
           ...d,
           occurrences: upsertOccurrence(d.occurrences, taskId, date, me, {

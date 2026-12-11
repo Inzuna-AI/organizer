@@ -13,7 +13,7 @@ import {
   overdueInstance,
   type Instance,
 } from '@/lib/recurrence'
-import { isPeriodTask, periodInstances, periodLabel, periodRange, periodStartOf, type PeriodUnit } from '@/lib/periods'
+import { isOngoing, isPeriodTask, periodInstances, periodLabel, periodRange, periodStartOf, type PeriodUnit } from '@/lib/periods'
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
   low: 'Niedrig',
@@ -53,7 +53,7 @@ export function buildStartAt(date: string, time: string): { startAt: string | nu
 }
 
 export function isInbox(t: Task): boolean {
-  return !t.startAt
+  return !t.startAt && !isOngoing(t)
 }
 
 export function isOverdue(t: Task, today: string): boolean {
@@ -91,6 +91,7 @@ export type TaskInput = Pick<
   | 'rotation'
   | 'reminderTimes'
   | 'period'
+  | 'ongoing'
 >
 
 export function createTask(input: TaskInput, personId: string | null): Task {
@@ -100,6 +101,7 @@ export function createTask(input: TaskInput, personId: string | null): Task {
     // Eine Serie und ein Zeitraum brauchen einen Starttermin
     recurrenceRule: input.startAt ? input.recurrenceRule : null,
     period: input.startAt ? (input.period ?? null) : null,
+    ongoing: isOngoing(input) || undefined,
     status: 'open',
     completedAt: null,
   }
@@ -112,12 +114,14 @@ export function createTask(input: TaskInput, personId: string | null): Task {
  * startAt, status, completedAt und assigneeIds gelten für diesen Termin.
  */
 export interface TaskInstance extends Task {
-  /** ursprüngliches Datum des Termins (nur bei Serien) */
+  /** ursprüngliches Datum des Termins (nur bei Serien), bei Daueraufgaben der Tag */
   occurrenceDate?: string
   /** Termin wurde einzeln verschoben */
   moved?: boolean
   /** wer den Termin abgehakt hat */
   completedBy?: string | null
+  /** Daueraufgabe: Eintrag für heute (offen oder heute erledigt), nicht der Verlauf */
+  current?: boolean
 }
 
 export function toTaskInstance(t: Task, i: Instance): TaskInstance {
@@ -141,7 +145,23 @@ export function instanceKey(t: TaskInstance): string {
 
 /** Link zur Bearbeitung (bei Serien mit Termin) */
 export function taskLink(t: TaskInstance): string {
-  return t.occurrenceDate ? `/aufgaben/${t.id}?datum=${t.occurrenceDate}` : `/aufgaben/${t.id}`
+  return t.occurrenceDate && !isOngoing(t) ? `/aufgaben/${t.id}?datum=${t.occurrenceDate}` : `/aufgaben/${t.id}`
+}
+
+/** Daueraufgabe: ein Eintrag für heute (offen oder heute erledigt) und die früheren Male als erledigt */
+function ongoingInstances(t: Task, occurrences: Occurrence[], today: string): TaskInstance[] {
+  const open: TaskInstance = { ...t, status: 'open', completedAt: null, occurrenceDate: today, current: true }
+  const done = occurrences
+    .filter((o) => o.taskId === t.id && !o.deleted && o.status === 'done')
+    .map((o): TaskInstance => ({
+      ...t,
+      status: 'done',
+      completedAt: o.completedAt,
+      completedBy: o.completedBy,
+      occurrenceDate: o.originalDate,
+      current: o.originalDate === today,
+    }))
+  return done.some((i) => i.current) ? done : [open, ...done]
 }
 
 /**
@@ -153,6 +173,10 @@ export function listInstances(tasks: Task[], occurrences: Occurrence[], today: s
   const out: TaskInstance[] = []
   for (const t of tasks) {
     if (t.deleted) continue
+    if (isOngoing(t)) {
+      out.push(...ongoingInstances(t, occurrences, today))
+      continue
+    }
     if (!isSeries(t)) {
       out.push(t)
       continue
@@ -225,9 +249,11 @@ export function matchesFilter(t: Task, f: Omit<TaskFilter, 'view'>): boolean {
   return true
 }
 
-export function inView(t: Task, view: TaskView): boolean {
+export function inView(t: TaskInstance, view: TaskView): boolean {
   if (view === 'done') return t.status === 'done'
-  if (view === 'inbox') return t.status === 'open' && !t.startAt
+  if (view === 'inbox') return t.status === 'open' && isInbox(t)
+  // Daueraufgaben bleiben auch nach dem Abhaken stehen
+  if (view === 'period' && isOngoing(t)) return !!t.current
   if (view === 'period') return t.status === 'open' && isPeriodTask(t)
   return t.status === 'open' && !!t.startAt && !isPeriodTask(t)
 }
@@ -329,11 +355,13 @@ export function groupByDay(tasks: TaskInstance[], today: string): TaskGroup[] {
 }
 
 /**
- * Zeitraum-Aufgaben gruppieren: überfällige (einmalige, deren Zeitraum vorbei ist), dann laufende,
+ * Zeitraum-Aufgaben gruppieren: Daueraufgaben ganz oben, dann überfällige (einmalige, deren Zeitraum vorbei ist), dann laufende,
  * dann kommende, jeweils nach Zeitraum („Diese Woche“, „Dezember“ …).
  */
 export function groupByPeriod(tasks: TaskInstance[], today: string): TaskGroup[] {
   const groups: TaskGroup[] = []
+  const ongoing = tasks.filter(isOngoing)
+  if (ongoing.length) groups.push({ key: 'ongoing', label: 'Dauerhaft', tasks: ongoing })
   const overdue = tasks.filter((t) => isOverdue(t, today))
   if (overdue.length) groups.push({ key: 'overdue', label: 'Überfällig', overdue: true, tasks: overdue })
   const byRange = new Map<string, { range: { from: string; to: string }; unit: PeriodUnit; tasks: TaskInstance[] }>()
@@ -383,17 +411,19 @@ export function periodChoices(unit: PeriodUnit, today: string, count: number): A
   return out
 }
 
-// ---------- Für heute vornehmen (Zeitraum-Aufgaben) ----------
+// ---------- Für heute vornehmen (Zeitraum- und Daueraufgaben) ----------
 
-/** Lässt sich die Aufgabe für heute vornehmen? Offene Zeitraum-Aufgabe, deren Zeitraum schon läuft (oder vorbei ist). */
+/** Lässt sich die Aufgabe für heute vornehmen? Offene Daueraufgabe oder Zeitraum-Aufgabe, deren Zeitraum schon läuft (oder vorbei ist). */
 export function canPlanToday(t: TaskInstance, today: string): boolean {
-  return !t.deleted && t.status === 'open' && periodStarted(t, today)
+  return !t.deleted && t.status === 'open' && (isOngoing(t) || periodStarted(t, today))
 }
 
 /** Ist genau dieser Zeitraum für heute vorgenommen? Gestern Vorgenommenes zählt nicht mehr. */
 export function plannedToday(t: TaskInstance, today: string): boolean {
   const p = t.plannedFor
-  return !!p && isPeriodTask(t) && p.date === today && (p.occurrenceDate ?? null) === (t.occurrenceDate ?? null)
+  if (!p || p.date !== today) return false
+  if (isOngoing(t)) return t.occurrenceDate === today
+  return isPeriodTask(t) && (p.occurrenceDate ?? null) === (t.occurrenceDate ?? null)
 }
 
 // ---------- Heute-Ansicht ----------
@@ -436,7 +466,7 @@ export function todayBuckets(
             (t.completedAt !== null && completedDay(t.completedAt) === today)),
       ),
     ),
-    inboxCount: open.filter((t) => !t.startAt).length,
+    inboxCount: open.filter(isInbox).length,
     tomorrowCount: open.filter((t) => !isPeriodTask(t) && taskDate(t) === tomorrow).length,
   }
 }

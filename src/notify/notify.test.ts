@@ -683,6 +683,46 @@ describe('Termine', () => {
   })
 })
 
+describe('Daueraufgaben', () => {
+  const keller = task({ id: 'd', title: 'Keller', ongoing: true, assigneeIds: [ME], updatedAt: T1 })
+
+  it('neu und abgehakt werden gemeldet, vornehmen nicht', () => {
+    expect(changeRun(data(), data({ tasks: [keller] }), NOON)[0].payload).toMatchObject({
+      title: 'Dir zugewiesen',
+      body: 'Keller · Dauerhaft',
+    })
+    const prev = data({ tasks: [keller] })
+    const done: Occurrence = {
+      id: 'd:2026-11-19',
+      taskId: 'd',
+      originalDate: '2026-11-19',
+      movedTo: null,
+      status: 'done',
+      completedAt: T1,
+      completedBy: LENA,
+      assigneeId: null,
+      updatedAt: T1,
+      deleted: false,
+      createdBy: LENA,
+      updatedBy: LENA,
+    }
+    const events = detectChanges(prev, { ...prev, occurrences: [done] }, '2026-11-19')
+    expect(events.map((e) => [e.kind, e.by, e.assigneeIds])).toEqual([['completed', LENA, [ME]]])
+    const planned = {
+      ...keller,
+      updatedAt: '2026-11-19T10:00:00.000Z',
+      plannedFor: { date: '2026-11-19', personId: LENA, occurrenceDate: '2026-11-19' },
+    }
+    expect(detectChanges(prev, data({ tasks: [planned] }), '2026-11-19')).toEqual([])
+  })
+
+  it('zählt nicht fürs Badge und löst keine Zusammenfassung aus', () => {
+    const d = data({ tasks: [keller], devices: [device('d-me', ME)] })
+    expect(badgeCount(d, ME, '2026-11-19')).toBe(0)
+    expect(reminderRun(d, emptyState(), new Date('2026-11-19T07:05:00Z')).messages).toEqual([])
+  })
+})
+
 describe('Aufgaben mit Zeitraum', () => {
   const week = task({
     id: 'w',

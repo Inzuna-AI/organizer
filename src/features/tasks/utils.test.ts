@@ -255,6 +255,63 @@ describe('Serien in Listen', () => {
   })
 })
 
+describe('Daueraufgaben', () => {
+  const keller = task({ id: 'd1', title: 'Keller', ongoing: true })
+  const week = task({ title: 'Fenster', startAt: '2026-11-16', allDay: true, period: 'week' })
+  const past = task({ title: 'Altpapier', startAt: '2026-11-09', allDay: true, period: 'week' })
+  const inbox = task({ title: 'Idee' })
+  const f = { roomId: null, personId: null, mineOnly: false, meId: 'ich' }
+  const doneOn = (date: string) =>
+    upsertOccurrence([], 'd1', date, 'ich', { status: 'done', completedAt: `${date}T10:00:00Z`, completedBy: 'ich' })
+  const titles = (l: Array<{ title: string }>) => l.map((t) => t.title)
+
+  it('stehen ganz oben im Zeitraum, nicht in Inbox, Geplant oder Heute', () => {
+    const all = listInstances([week, past, inbox, keller], [], TODAY)
+    const groups = groupByPeriod(filterTasks(all, { ...f, view: 'period' }), TODAY)
+    expect(groups.map((g) => g.label)).toEqual(['Dauerhaft', 'Überfällig', 'Diese Woche'])
+    expect(titles(filterTasks(all, { ...f, view: 'inbox' }))).toEqual(['Idee'])
+    expect(titles(filterTasks(all, { ...f, view: 'planned' }))).toEqual([])
+    const b = todayBuckets(all, TODAY, f, sameDay)
+    expect([titles(b.today), titles(b.period), titles(b.overdue), b.inboxCount]).toEqual([[], ['Fenster'], ['Altpapier'], 1])
+  })
+
+  it('für heute vorgenommen: nur heute unter „Aufgaben heute“', () => {
+    const t = { ...keller, plannedFor: { date: TODAY, personId: 'ich', occurrenceDate: TODAY } }
+    const now = listInstances([t], [], TODAY)
+    expect(canPlanToday(now[0], TODAY)).toBe(true)
+    expect(titles(todayBuckets(now, TODAY, f, sameDay).today)).toEqual(['Keller'])
+    expect(titles(todayBuckets(now, TODAY, { ...f, mineOnly: true, meId: 'lena' }, sameDay).today)).toEqual([])
+    const next = listInstances([t], [], '2026-11-20')
+    expect(titles(todayBuckets(next, '2026-11-20', f, sameDay).today)).toEqual([])
+  })
+
+  it('abgehakt: heute erledigt und weiter in der Liste, morgen wieder offen mit Verlauf', () => {
+    const occs = doneOn(TODAY)
+    const now = listInstances([keller], occs, TODAY)
+    expect(now.map((t) => t.status)).toEqual(['done'])
+    expect(canPlanToday(now[0], TODAY)).toBe(false)
+    expect(titles(filterTasks(now, { ...f, view: 'period' }))).toEqual(['Keller'])
+    expect(titles(todayBuckets(now, TODAY, f, sameDay).doneToday)).toEqual(['Keller'])
+
+    const next = listInstances([keller], occs, '2026-11-20')
+    expect(filterTasks(next, { ...f, view: 'period' }).map((t) => t.status)).toEqual(['open'])
+    expect(filterTasks(next, { ...f, view: 'done' }).map((t) => t.occurrenceDate)).toEqual([TODAY])
+    expect(canPlanToday(next.find((t) => t.current)!, '2026-11-20')).toBe(true)
+  })
+
+  it('bleibt offen, auch wenn eine ältere App-Version sie ganz abgehakt hat', () => {
+    const old = { ...keller, status: 'done' as const, completedAt: '2026-11-18T10:00:00Z' }
+    expect(listInstances([old], [], TODAY).map((t) => [t.status, t.completedAt])).toEqual([['open', null]])
+  })
+
+  it('Feld nur bei Daueraufgaben, nie zusammen mit einem Datum', () => {
+    const { ongoing: _o, ...input } = keller // eslint-disable-line @typescript-eslint/no-unused-vars
+    expect('ongoing' in JSON.parse(JSON.stringify(createTask(input, 'p1')))).toBe(false)
+    expect(createTask({ ...keller, startAt: TODAY }, 'p1').ongoing).toBeUndefined()
+    expect(createTask(keller, 'p1').ongoing).toBe(true)
+  })
+})
+
 describe('Aufgaben mit Zeitraum', () => {
   // 19.11.2026 = Donnerstag, Woche 16.–22.11.
   const week = task({ title: 'Fenster', startAt: '2026-11-16', allDay: true, period: 'week' })

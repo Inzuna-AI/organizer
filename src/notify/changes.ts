@@ -4,7 +4,7 @@ import { addDays } from '@/lib/dates'
 import { eventsBetween, involves, type EventInstance } from '@/lib/events'
 import { sharedPersonIds } from '@/lib/persons'
 import { instanceAt, isSeries } from '@/lib/recurrence'
-import { isPeriodTask } from '@/lib/periods'
+import { isOngoing, isPeriodTask } from '@/lib/periods'
 import {
   activeDevices,
   currentAssignees,
@@ -56,6 +56,7 @@ const WATCHED = [
   'recurrenceRule',
   'recurrenceMode',
   'period',
+  'ongoing',
 ] as const
 
 /** Termin-Felder, deren Änderung gemeldet wird */
@@ -80,6 +81,7 @@ function nextEventInstance(e: CalEvent, today: string): EventInstance | null {
 }
 
 function whenOf(t: Task, occurrences: Occurrence[], date: string | null, today: string): string | undefined {
+  if (isOngoing(t)) return 'Dauerhaft'
   if (isPeriodTask(t)) return periodSlotLabel(t, date ?? t.startAt!.slice(0, 10), today)
   if (isSeries(t) && date) {
     const i = instanceAt(t, occurrences, date)

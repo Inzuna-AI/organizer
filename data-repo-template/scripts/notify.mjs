@@ -3727,6 +3727,9 @@ var pad3 = (n) => String(n).padStart(2, "0");
 function isPeriodTask(t) {
   return !!t.period && !!t.startAt;
 }
+function isOngoing(t) {
+  return !!t.ongoing && !t.startAt;
+}
 function periodStartOf(date, unit) {
   if (unit === "week") return addDays(date.slice(0, 10), -weekdayIndex(date));
   const m = Number(date.slice(5, 7)) - 1;
@@ -3995,7 +3998,8 @@ var WATCHED = [
   "priority",
   "recurrenceRule",
   "recurrenceMode",
-  "period"
+  "period",
+  "ongoing"
 ];
 var EVENT_WATCHED = [
   "title",
@@ -4011,6 +4015,7 @@ function nextEventInstance(e, today) {
   return eventsBetween([e], today, addDays(today, 400))[0] ?? eventsBetween([e], e.startAt.slice(0, 10), e.startAt.slice(0, 10))[0] ?? null;
 }
 function whenOf(t, occurrences, date, today) {
+  if (isOngoing(t)) return "Dauerhaft";
   if (isPeriodTask(t)) return periodSlotLabel(t, date ?? t.startAt.slice(0, 10), today);
   if (isSeries(t) && date) {
     const i = instanceAt(t, occurrences, date);

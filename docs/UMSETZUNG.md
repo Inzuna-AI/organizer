@@ -158,6 +158,16 @@ Hinweise zur Umsetzung:
 - Logik in `features/tasks/utils.ts`: `canPlanToday` (offen, Zeitraum hat begonnen), `plannedToday` (Datum = heute und gleicher Serien-Zeitraum), `todayBuckets` (bei „Meine“ nur selbst Vorgenommenes, das der anderen Person bleibt im Zeitraum). Aktion `taskActions.setPlannedToday`. Wischen und Knopf in `TaskItem` (motion-Drag, nicht bei Maus = `useMouse`).
 - Erledigt bleibt das Feld stehen; beim Wieder-Öffnen am selben Tag ist die Aufgabe wieder vorgenommen. Alte Werte werden nicht aufgeräumt (sie gelten nur am Tag `date`).
 
+## Daueraufgaben (`v1.19.0`)
+- [x] Dritte Auswahl „Dauerhaft“ im Aufgabenformular: ohne Termin und Frist, ohne Wiederholung und Erinnerung
+- [x] Eigene Gruppe „Dauerhaft“ ganz oben unter Aufgaben → Zeitraum; für heute vornehmen per Wischen bzw. 📌 wie bei Zeitraum-Aufgaben
+- [x] Abhaken gilt nur für den Tag, die Aufgabe bleibt stehen und ist am nächsten Tag wieder offen
+
+Hinweise zur Umsetzung:
+- Feld `ongoing` mit `startAt: null`. Ältere App-Versionen zeigen sie deshalb in der Inbox; haken sie dort ganz ab (`status: done`), wird das ignoriert.
+- `listInstances` erzeugt einen Eintrag für heute (`current`, offen oder heute erledigt) und die früheren Male als erledigt (aus `occurrences`). `inView('period')` zeigt nur `current`.
+- In Heute nur, wenn vorgenommen oder heute erledigt, nie unter „Im Zeitraum“. Nicht im Kalender, App-Badge oder in der Zusammenfassung. Neu/erledigt/geändert werden gemeldet („· Dauerhaft“).
+
 ## Sortierung, Kinder, Samsung-Push (`v1.16.0`)
 - [x] Aufgaben und Heute: Sortierung Standard / Raum / Person / Dauer (kurz bzw. lang zuerst) innerhalb der Gruppen bzw. Abschnitte (Prefs `taskSort`, `todaySort`)
 - [x] Person als „Kind ohne eigenes Gerät“ (`persons[].child`): erscheint bei allen unter „Meine“ und in deren Benachrichtigungen

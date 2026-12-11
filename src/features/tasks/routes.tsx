@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { berlinDateString, formatDateTime, formatDay } from '@/lib/dates'
 import { describeRule, isFixedSeries, isSeries, neighborDates, occurrenceId } from '@/lib/recurrence'
 import { loadPref, savePref } from '@/lib/storage'
-import { describePeriodRepeat, isPeriodTask, periodInterval, periodLabel, periodRange, untilLabel } from '@/lib/periods'
+import { describePeriodRepeat, isOngoing, isPeriodTask, periodInterval, periodLabel, periodRange, untilLabel } from '@/lib/periods'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ChoiceDialog } from '@/components/ui/ChoiceDialog'
@@ -37,7 +37,7 @@ const VIEWS: Array<{ key: TaskView; label: string; param: string }> = [
 
 const EMPTY_TEXT: Record<TaskView, string> = {
   planned: 'Keine geplanten Aufgaben.',
-  period: 'Keine Aufgaben mit Zeitraum. Hier landen Aufgaben für „irgendwann diese Woche“ oder „diesen Monat“.',
+  period: 'Keine Aufgaben mit Zeitraum. Hier landen Aufgaben für „irgendwann diese Woche“ oder „diesen Monat“ und Daueraufgaben ohne Frist.',
   inbox: 'Die Inbox ist leer. Aufgaben ohne Datum landen hier.',
   done: 'Noch nichts erledigt.',
 }
@@ -165,6 +165,7 @@ export function NewTaskPage() {
         onSubmit={(input) => {
           taskActions.create(input)
           if (input.startAt) goBack()
+          else if (input.ongoing) navigate('/aufgaben?ansicht=zeitraum', { replace: true })
           else navigate('/aufgaben?ansicht=inbox', { replace: true })
         }}
       />
@@ -209,7 +210,14 @@ export function EditTaskPage() {
   const instanceMode = fixed && !!inst && !periodTask
   const formInitial = instanceMode ? { ...task, startAt: inst.startAt, allDay: inst.allDay } : task
   const editor = task.updatedBy ? persons.get(task.updatedBy)?.name : null
-  const done = task.status === 'done'
+  const today = berlinDateString()
+  // Daueraufgabe: erledigt gilt nur für heute
+  const ongoing = isOngoing(task)
+  const doneToday = ongoing
+    ? occurrences.find((o) => o.id === occurrenceId(task.id, today) && !o.deleted && o.status === 'done')
+    : undefined
+  const done = ongoing ? !!doneToday : task.status === 'done'
+  const completedAt = ongoing ? doneToday?.completedAt : task.completedAt
   const override = instDate
     ? occurrences.find((o) => o.id === occurrenceId(task.id, instDate) && !o.deleted)?.assigneeId ?? ''
     : ''
@@ -266,7 +274,6 @@ export function EditTaskPage() {
   const instDone = inst?.status === 'done'
   const instTime = inst && !inst.allDay ? inst.startAt!.slice(11, 16) : null
   const completedBy = inst?.completedBy ? persons.get(inst.completedBy)?.name : null
-  const today = berlinDateString()
   const instRange = periodTask && instDate ? periodRange(task, instDate) : null
   const neighbors = series && instDate ? neighborDates(task, occurrences, instDate) : { prev: null, next: null }
   const goTo = (d: string) => setParams({ datum: d }, { replace: true })
@@ -354,11 +361,17 @@ export function EditTaskPage() {
         </Card>
       ) : !series ? (
         <>
-          <Button variant={done ? 'secondary' : 'primary'} block onClick={() => taskActions.setDone(task.id, !done)}>
-            {done ? '↺ Wieder öffnen' : '✓ Als erledigt markieren'}
+          <Button
+            variant={done ? 'secondary' : 'primary'}
+            block
+            onClick={() =>
+              ongoing ? taskActions.setInstanceDone(task.id, today, !done) : taskActions.setDone(task.id, !done)
+            }
+          >
+            {done ? '↺ Wieder öffnen' : ongoing ? '✓ Für heute erledigt' : '✓ Als erledigt markieren'}
           </Button>
-          {done && task.completedAt && (
-            <p className="-mt-2 text-center text-xs text-slate-500">Erledigt am {formatDateTime(task.completedAt)}</p>
+          {done && completedAt && (
+            <p className="-mt-2 text-center text-xs text-slate-500">Erledigt am {formatDateTime(completedAt)}</p>
           )}
         </>
       ) : null}

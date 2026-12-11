@@ -179,6 +179,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
   - `meals[]`: nur Mittagessen. `id` deterministisch `mittag:<JJJJ-MM-TT>`, `date`, `recipeId` (oder `null`) bzw. Freitext `text`, `note`. „Nichts geplant“ = Tombstone.
 - `timetable` (Stundenplan, seit v1.10.0, kein Schema-Wechsel, fehlt in älteren Dateien): ein Datensatz pro beschriftetem Feld, `day` (`1`–`5` = Mo–Fr, `null` = für alle Tage), `row` (`0`–`8` = 8 bis 16 Uhr, `-1` = Spaltenkopf), `column` (`time` | `a` | `b`), `text`. `id` deterministisch `stundenplan:<tag|alle>:<zeile|kopf>:<spalte>`. Leer oder wie voreingestellt = Tombstone. Ohne Personenbezug (Spaltenköpfe sind nur Text).
 - `tasks[].plannedFor` (optional, seit v1.15.0): `{ date, personId, occurrenceDate }` = Zeitraum-Aufgabe „für heute vorgenommen“. Gilt nur am Tag `date` (danach verfällt es still), bei Serien nur für den Zeitraum `occurrenceDate`. Fehlt/`null` = nicht vorgenommen. Nicht in `WATCHED` (kein Push).
+- `tasks[].ongoing` (optional, seit v1.19.0): `true` = Daueraufgabe ohne Termin und Frist (`startAt` `null`, `isOngoing` in `lib/periods.ts`), steht oben unter „Zeitraum“ statt in der Inbox. Abhaken = Occurrence des Tages (`<taskId>:<JJJJ-MM-TT>`), `status` der Aufgabe wird ignoriert. `plannedFor.occurrenceDate` ist dort der Tag selbst. Fehlt = nein (nie `false` speichern).
 - `persons[].child` (optional, seit v1.16.0): `true` = Kind ohne eigenes Gerät. Seine Aufgaben/Termine zählen bei allen als „meine“ (App: `mineOnly`, Termine `involves(…, shared)`; notify: `relevant`/`involves` mit `sharedPersonIds`). Fehlt = normale Person.
 - `shoppingItems[].later` (optional, seit v1.7.0): `true` = liegt unter „Nächster Einkauf“. Fehlt/`false` = aktuelle Liste.
 - `tasks[].period` (optional, seit v1.4.0): `week` | `month` | `quarter` | `half` | `year` = Aufgabe mit Zeitraum statt festem Tag. `startAt` ist dann der erste Tag des Zeitraums (ganztägig), eine Serie hat `FREQ=WEEKLY;BYDAY=MO` bzw. `FREQ=MONTHLY;INTERVAL=<Monate>`. Fehlt/`null` = fester Tag.
@@ -446,7 +447,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 | Bereich (`src/features/…`) | Abschnitte in UMSETZUNG.md |
 |---|---|
 | `setup`, `settings`, Sync, Suche, Dark Mode, Backup | Phase 1, Phase 5 |
-| `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum-Aufgaben für heute vornehmen, Sortierung und Kinder |
+| `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Sortierung und Kinder |
 | `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen |
 | `calendar`, `events`, `timetable` | Phase 3, Termine im Kalender, Notizen und Feiertage, Stundenplan |
 | `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren |

@@ -3,6 +3,13 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [1.19.0] – 2026-12-11
+
+### Neu
+- Daueraufgaben: Aufgaben ohne Termin und ohne Frist. Beim Anlegen „Dauerhaft“ wählen, sie stehen dann immer ganz oben unter Aufgaben → Zeitraum
+- Daueraufgaben lassen sich wie Zeitraum-Aufgaben für heute vornehmen (nach rechts wischen, am PC 📌) und stehen dann in Heute unter „Aufgaben heute“
+- Abhaken gilt nur für den Tag: Am nächsten Tag ist die Daueraufgabe wieder offen, die erledigten Male stehen unter „Erledigt“
+
 ## [1.18.1] – 2026-12-11
 
 ### Behoben

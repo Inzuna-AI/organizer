@@ -7,7 +7,7 @@ import { berlinDateString, formatDay } from '@/lib/dates'
 import { PersonBadge, usePersonMap } from '@/features/persons'
 import { useRoomMap } from '@/features/rooms'
 import { taskActions } from '../store'
-import { describePeriodRepeat, periodInterval, periodLabel, untilLabel } from '@/lib/periods'
+import { describePeriodRepeat, isOngoing, periodInterval, periodLabel, untilLabel } from '@/lib/periods'
 import {
   canPlanToday,
   checklistProgress,
@@ -21,7 +21,7 @@ import {
   type TaskInstance,
 } from '../utils'
 
-/** So weit nach rechts wischen, um eine Zeitraum-Aufgabe für heute vorzunehmen (bzw. zurückzunehmen) */
+/** So weit nach rechts wischen, um eine Zeitraum- oder Daueraufgabe für heute vorzunehmen (bzw. zurückzunehmen) */
 const SWIPE_PX = 90
 
 interface Props {
@@ -49,7 +49,7 @@ export function TaskItem({ task, showDate = false }: Props) {
   const plannedBy = planned && task.plannedFor?.personId !== meId ? persons.get(task.plannedFor?.personId ?? '') : undefined
   const togglePlanned = () => taskActions.setPlannedToday(task, !planned)
 
-  // Wischen nach rechts (nur Zeitraum-Aufgaben, nicht mit der Maus): für heute vornehmen bzw. zurücknehmen
+  // Wischen nach rechts (nur Zeitraum- und Daueraufgaben, nicht mit der Maus): für heute vornehmen bzw. zurücknehmen
   const swipe = canPlan && !mouse
   const x = useMotionValue(0)
   const bgOpacity = useTransform(x, [0, 20, SWIPE_PX], [0, 0.4, 1])
@@ -145,6 +145,12 @@ export function TaskItem({ task, showDate = false }: Props) {
             ) : (
               (showDate || overdue) &&
               date && <span className={overdue ? 'font-medium text-red-600' : ''}>{formatDay(date, today)}</span>
+            )}
+            {isOngoing(task) && (
+              <span>
+                ∞ Dauerhaft
+                {done && task.occurrenceDate ? ` · ${formatDay(task.occurrenceDate, today)}` : ''}
+              </span>
             )}
             {planned && (
               <span className="font-medium text-brand-700">📌 {plannedBy ? `${plannedBy.name}: heute` : 'Heute vorgenommen'}</span>

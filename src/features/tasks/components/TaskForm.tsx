@@ -14,6 +14,7 @@ import { ReminderField } from '@/components/ui/ReminderField'
 import { normalizeFixedReminders } from '@/lib/reminders'
 import {
   DEFAULT_PERIOD_REMINDERS,
+  isOngoing,
   isPeriodTask,
   normalizePeriodReminders,
   periodInterval,
@@ -77,9 +78,13 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
   )
   const ruleDate = seriesDate ?? date
   const today = berlinDateString()
-  // Fester Tag oder Zeitraum („irgendwann diese Woche“)
-  const [kind, setKind] = useState<'day' | 'period'>(() =>
-    (initial ? isPeriodTask(initial) : !!defaults?.period) ? 'period' : 'day',
+  // Fester Tag, Zeitraum („irgendwann diese Woche“) oder dauerhaft (ohne Frist)
+  const [kind, setKind] = useState<'day' | 'period' | 'ongoing'>(() =>
+    initial && isOngoing(initial)
+      ? 'ongoing'
+      : (initial ? isPeriodTask(initial) : !!defaults?.period)
+        ? 'period'
+        : 'day',
   )
   const [period, setPeriod] = useState<PeriodValue>(() =>
     initial && isPeriodTask(initial)
@@ -120,12 +125,27 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
       assigneeIds,
       checklist: checklist.filter((i) => i.title.trim()).map((i) => ({ ...i, title: i.title.trim() })),
     }
+    if (kind === 'ongoing') {
+      onSubmit({
+        ...common,
+        startAt: null,
+        allDay: false,
+        period: null,
+        ongoing: true,
+        recurrenceRule: null,
+        recurrenceMode: 'fixed',
+        rotation: false,
+        reminderTimes: undefined,
+      })
+      return
+    }
     if (kind === 'period') {
       onSubmit({
         ...common,
         startAt: period.from,
         allDay: true,
         period: period.unit,
+        ongoing: undefined,
         recurrenceRule: period.repeat ? periodRule(period.unit, period.repeat) : null,
         recurrenceMode: 'fixed',
         rotation: !!period.repeat && period.rotation && assigneeIds.length >= 2,
@@ -136,6 +156,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
     const { startAt, allDay } = buildStartAt(date, time)
     onSubmit({
       period: null,
+      ongoing: undefined,
       title: title.trim(),
       description: description.trim(),
       roomId: roomId || null,
@@ -171,11 +192,12 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
 
       <Card>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 rounded-xl bg-slate-200 p-1" role="group" aria-label="Wann">
+          <div className="grid grid-cols-3 rounded-xl bg-slate-200 p-1" role="group" aria-label="Wann">
             {(
               [
                 { k: 'day', label: 'Fester Tag' },
                 { k: 'period', label: 'Zeitraum' },
+                { k: 'ongoing', label: 'Dauerhaft' },
               ] as const
             ).map((o) => (
               <button
@@ -191,6 +213,11 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
           </div>
           {kind === 'period' ? (
             <PeriodField value={period} onChange={setPeriod} today={today} canRotate={assigneeIds.length >= 2} />
+          ) : kind === 'ongoing' ? (
+            <p className="text-sm text-slate-500">
+              Ohne Termin und ohne Frist. Steht immer ganz oben unter Aufgaben → Zeitraum und lässt sich dort für heute
+              vornehmen. Abhaken gilt nur für den Tag, danach ist sie wieder offen.
+            </p>
           ) : (
             <>
               <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
@@ -231,9 +258,9 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
           </SelectField>
           {kind === 'day' ? (
             <ReminderField value={reminderTimes} onChange={setReminderTimes} disabled={!date} />
-          ) : (
+          ) : kind === 'period' ? (
             <PeriodReminderField value={periodReminders} onChange={setPeriodReminders} />
-          )}
+          ) : null}
         </div>
       </Card>
 

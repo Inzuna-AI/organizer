@@ -54,6 +54,11 @@ export function isPeriodTask(t: Pick<Task, 'period' | 'startAt'>): boolean {
   return !!t.period && !!t.startAt
 }
 
+/** Daueraufgabe: ohne Termin und ohne Frist, jeden Tag neu abhakbar */
+export function isOngoing(t: Pick<Task, 'ongoing' | 'startAt'>): boolean {
+  return !!t.ongoing && !t.startAt
+}
+
 /** Erster Tag des Zeitraums, in dem das Datum liegt (Montag, Monats-, Quartals-, Halbjahres-, Jahresanfang) */
 export function periodStartOf(date: string, unit: PeriodUnit): string {
   if (unit === 'week') return addDays(date.slice(0, 10), -weekdayIndex(date))
