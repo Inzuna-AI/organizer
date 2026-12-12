@@ -177,6 +177,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
 - `recipes` und `meals` (Essensplaner, seit v1.9.0, kein Schema-Wechsel, fehlen in älteren Dateien; `normalizeData` ergänzt `[]`):
   - `recipes[]`: `title`, `ingredients` (`[{ id, name, quantity }]`, Menge als Text), `note`, `link`, `speed` und `effort` (`1` | `2` | `3` | `null` = schnell/leicht … dauert/aufwendig), `side` (Sättigungsbeilage) und `kind` (Fleisch, Fisch, vegetarisch …) als Text oder `null`, `favorite`, optional `soon` (Merkliste „Bald mal wieder“: ISO-Zeitpunkt des Merkens, fehlt/`null` = nicht gemerkt). Seit v1.14.0 optional `basic: true` = Grundrezept (Sauce, Dressing …; Art, Beilage, Bewertung, Merkliste immer leer) und bei Gerichten `basicIds` (verknüpfte Grundrezepte). Fehlt = Gericht ohne Verknüpfungen.
   - `meals[]`: nur Mittagessen. `id` deterministisch `mittag:<JJJJ-MM-TT>`, `date`, `recipeId` (oder `null`) bzw. Freitext `text`, `note`. „Nichts geplant“ = Tombstone.
+- `freezer` (Tiefkühlfach, seit v2.0.0, kein Schema-Wechsel, fehlt in älteren Dateien): `title`, `count` (ganze Essen, 0 = Tombstone), `frozenAt` (`JJJJ-MM-TT`), `note`, optional `recipeId` und `remindAt` (Wiedervorlage; fehlt = 2 Monate nach `frozenAt`). Aus dem Essensplan: id `einfrieren:<JJJJ-MM-TT>`. Dazu optional `meals[].freeze` (Anzahl einzufrieren) und `meals[].thawId` (aufgetaut aus Eintrag) sowie `devices[].notify.freezerReminder` (fehlt = an).
 - `timetable` (Stundenplan, seit v1.10.0, kein Schema-Wechsel, fehlt in älteren Dateien): ein Datensatz pro beschriftetem Feld, `day` (`1`–`5` = Mo–Fr, `null` = für alle Tage), `row` (`0`–`8` = 8 bis 16 Uhr, `-1` = Spaltenkopf), `column` (`time` | `a` | `b`), `text`. `id` deterministisch `stundenplan:<tag|alle>:<zeile|kopf>:<spalte>`. Leer oder wie voreingestellt = Tombstone. Ohne Personenbezug (Spaltenköpfe sind nur Text).
 - `tasks[].plannedFor` (optional, seit v1.15.0): `{ date, personId, occurrenceDate }` = Zeitraum-Aufgabe „für heute vorgenommen“. Gilt nur am Tag `date` (danach verfällt es still), bei Serien nur für den Zeitraum `occurrenceDate`. Fehlt/`null` = nicht vorgenommen. Nicht in `WATCHED` (kein Push).
 - `tasks[].ongoing` (optional, seit v1.19.0): `true` = Daueraufgabe ohne Termin und Frist (`startAt` `null`, `isOngoing` in `lib/periods.ts`), steht oben unter „Zeitraum“ statt in der Inbox. Abhaken = Occurrence des Tages (`<taskId>:<JJJJ-MM-TT>`), `status` der Aufgabe wird ignoriert. `plannedFor.occurrenceDate` ist dort der Tag selbst. Fehlt = nein (nie `false` speichern).
@@ -342,7 +343,7 @@ organizer/
 │   │   ├── events/                # Termine: Formular, Personen, Serien (/termine/neu, /termine/:id)
 │   │   ├── rooms/                 # Räume verwalten, Farbauswahl
 │   │   ├── shopping/              # Einkaufszettel: Listen, Artikel, Vorschläge
-│   │   ├── meals/                 # Essensplaner: Wochenplan (Mittagessen), Gerichte-Datenbank, Zutaten einkaufen (/essen …)
+│   │   ├── meals/                 # Essensplaner: Wochenplan (Mittagessen), Gerichte-Datenbank, Tiefkühlfach, Zutaten einkaufen (/essen …)
 │   │   ├── notes/                 # Notizen: Kachel-Übersicht, Editor mit Autospeichern (/notizen, /notizen/:id)
 │   │   ├── search/                # Suche über Aufgaben, Termine, Notizen (/suche)
 │   │   ├── persons/               # Personen verwalten
@@ -361,6 +362,7 @@ organizer/
 │   │   ├── holidays.ts            # Gesetzliche Feiertage (Bremen), nur berechnet (+ holidays.test.ts)
 │   │   ├── slots.ts               # Aufgaben-Termine (slotsBetween, overdueSlots) und badgeCount, für notify und App-Badge
 │   │   ├── persons.ts             # sharedPersonIds, concernsMe (Kinder ohne Gerät)
+│   │   ├── freezer.ts             # Tiefkühlfach: Wiedervorlage (App und notify)
 │   │   ├── periods.ts             # Zeitraum-Aufgaben: Woche bis Jahr, laufender/nächster Zeitraum (+ periods.test.ts)
 │   │   ├── migrations.ts          # schemaVersion-Migrationen
 │   │   ├── storage.ts             # localStorage: Token, Gerät, Cache
@@ -451,7 +453,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 | `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen, PC-Ansicht (Kacheln) |
 | `calendar`, `events`, `timetable` | Phase 3, Termine im Kalender, Notizen und Feiertage, Stundenplan |
 | `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren |
-| `meals` | Essensplaner, Stundenplan (Zutaten-Eingabe) |
+| `meals` | Essensplaner, Stundenplan (Zutaten-Eingabe), Tiefkühlfach |
 | `notes` | Notizen und Feiertage, Einkaufslisten sortieren … Tabellen in Notizen |
 | `notifications`, `src/notify` | Phase 6, Erinnerungen zu festen Uhrzeiten, Nächster Einkauf und Zeitraum-Erinnerungen, App-Badge |
 | Layout, PC | PC-Ansicht |

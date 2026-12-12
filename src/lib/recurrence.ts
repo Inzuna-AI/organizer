@@ -88,7 +88,8 @@ function shiftDate(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
-function addMonths(date: string, months: number): string {
+/** Monate addieren; der Tag wird aufs Monatsende begrenzt (31.01. + 1 = 28./29.02.) */
+export function addMonths(date: string, months: number): string {
   const [y, m, d] = ymd(date)
   const total = y * 12 + (m - 1) + months
   const ny = Math.floor(total / 12)

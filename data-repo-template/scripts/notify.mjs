@@ -3279,6 +3279,7 @@ var COLLECTIONS = [
   "recipes",
   "meals",
   "timetable",
+  "freezer",
   "devices"
 ];
 
@@ -3365,9 +3366,19 @@ function weekdayIndex(date) {
   const [y, m, d] = ymd(date);
   return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
 }
+function daysInMonth(y, m) {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
 function shiftDate(date, days) {
   const [y, m, d] = ymd(date);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+function addMonths(date, months) {
+  const [y, m, d] = ymd(date);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = total % 12 + 1;
+  return `${ny}-${pad(nm)}-${pad(Math.min(d, daysInMonth(ny, nm)))}`;
 }
 function toFloating(startAt) {
   const [y, m, d] = ymd(startAt);
@@ -4303,6 +4314,15 @@ function parseFixedReminder(code) {
   return m ? { days: Number(m[1]), time: `${m[2]}:${m[3]}` } : null;
 }
 
+// src/lib/freezer.ts
+var FREEZER_REMIND_MONTHS = 2;
+function freezerRemindDate(item) {
+  return item.remindAt || addMonths(item.frozenAt, FREEZER_REMIND_MONTHS);
+}
+function inFreezer(item, today) {
+  return !item.deleted && item.count > 0 && item.frozenAt <= today;
+}
+
 // src/notify/reminders.ts
 var emptyState = () => ({ sent: {}, summaries: {} });
 var ACTIVE_FROM = "06:00";
@@ -4455,6 +4475,24 @@ function dailySummary(data, device, now, state) {
   return { payload: { title: "Dein Tag", body: `${parts.join(", ")}
 ${titles}`, url: "#/", tag: "summary" } };
 }
+var FREEZER_TIME = "09:00";
+function freezerReminder(data, device, now, state) {
+  if (device.notify.freezerReminder === false) return null;
+  const { date: today, time } = berlinParts(now);
+  if (minutesOf(time) < minutesOf(FREEZER_TIME)) return null;
+  const due = (data.freezer ?? []).filter((f) => {
+    if (!inFreezer(f, today)) return false;
+    const at = freezerRemindDate(f);
+    return at <= today && today <= addDays(at, 1) && !state.sent[freezerKey(device, f.id, at)];
+  });
+  if (due.length === 0) return null;
+  const keys = due.map((f) => freezerKey(device, f.id, freezerRemindDate(f)));
+  const body = due.length === 1 ? `\u201E${due[0].title}\u201C (${due[0].count} Essen) liegt schon l\xE4nger im Tiefk\xFChlfach.` : `${due.length} Sachen liegen schon l\xE4nger im Tiefk\xFChlfach: ${listTitles(due.map((f) => f.title), 4)}`;
+  return { payload: { title: "\u{1F9CA} Tiefk\xFChlfach", body, url: "#/essen?ansicht=tk", tag: "freezer" }, keys };
+}
+function freezerKey(device, itemId, remindDate) {
+  return `tk|${device.id}|${itemId}|${remindDate}`;
+}
 function pruneState(state, now, days = 3) {
   const limit = now.getTime() - days * 864e5;
   const sent = Object.fromEntries(Object.entries(state.sent).filter(([, at]) => Date.parse(at) >= limit));
@@ -4472,6 +4510,11 @@ function reminderRun(data, state, now) {
     if (reminder) {
       messages.push({ device, payload: reminder.payload });
       for (const k of reminder.keys) next.sent[k] = at;
+    }
+    const freezer = freezerReminder(data, device, now, next);
+    if (freezer) {
+      messages.push({ device, payload: freezer.payload });
+      for (const k of freezer.keys) next.sent[k] = at;
     }
     const summary = dailySummary(data, device, now, next);
     if (summary) {

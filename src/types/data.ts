@@ -214,6 +214,29 @@ export interface Meal extends BaseRecord {
   /** Freitext („Reste“, „Essen gehen“), wenn kein Gericht gewählt ist */
   text: string
   note: string
+  /** Davon einfrieren: Anzahl Essen (seit v2.0.0, optional). Fehlt = nichts einfrieren. Legt `freezer`-Eintrag `einfrieren:<Datum>` an */
+  freeze?: number
+  /** Aus dem Tiefkühlfach aufgetaut (seit v2.0.0, optional): id des `freezer`-Eintrags, von dem ein Essen abgezogen wurde */
+  thawId?: string
+}
+
+/**
+ * Eintrag im Tiefkühlfach (seit v2.0.0, optionale Sammlung).
+ * Von Hand angelegt (UUID) oder beim Einfrieren aus dem Essensplan (id `einfrieren:<JJJJ-MM-TT>`).
+ * Gezählt wird in ganzen Essen; bei 0 wird der Eintrag gelöscht (Tombstone).
+ */
+export interface FreezerItem extends BaseRecord {
+  title: string
+  /** Anzahl Essen */
+  count: number
+  /** Eingefroren am (JJJJ-MM-TT); liegt es in der Zukunft, ist das Einfrieren erst geplant */
+  frozenAt: string
+  /** z. B. „ohne Beilage“ */
+  note: string
+  /** Gericht aus der Datenbank (optional) */
+  recipeId?: string | null
+  /** Wiedervorlage (JJJJ-MM-TT); fehlt = 2 Monate nach frozenAt (`freezerRemindDate` in lib/freezer.ts) */
+  remindAt?: string
 }
 
 /**
@@ -241,6 +264,8 @@ export interface NotifySettings {
   newEvent: boolean
   /** Neue Notiz der anderen Person (seit v1.8.0, optional; fehlt = an) */
   newNote?: boolean
+  /** Wiedervorlage aus dem Tiefkühlfach (seit v2.0.0, optional; fehlt = an) */
+  freezerReminder?: boolean
   /** Zahl am App-Symbol (seit v1.17.0, optional; fehlt = an) */
   appBadge?: boolean
   onlyMyTasks: boolean
@@ -282,6 +307,8 @@ export interface DataFile {
   meals: Meal[]
   /** Stundenplan (seit v1.10.0); fehlt in älteren Dateien */
   timetable: TimetableCell[]
+  /** Tiefkühlfach (seit v2.0.0); fehlt in älteren Dateien */
+  freezer: FreezerItem[]
   devices: Device[]
 }
 
@@ -298,5 +325,6 @@ export const COLLECTIONS = [
   'recipes',
   'meals',
   'timetable',
+  'freezer',
   'devices',
 ] as const

@@ -16,6 +16,7 @@ export function emptyData(): DataFile {
     recipes: [],
     meals: [],
     timetable: [],
+    freezer: [],
     devices: [],
   }
 }

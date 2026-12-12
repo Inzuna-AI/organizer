@@ -50,6 +50,7 @@ export function createInitialData(names: string[]): DataFile {
     recipes: [],
     meals: [],
     timetable: [],
+    freezer: [],
     devices: [],
   }
 }

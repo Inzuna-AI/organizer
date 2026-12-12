@@ -231,6 +231,14 @@ export function NotificationsPage() {
               </div>
               <div className="py-1">
                 <Toggle
+                  label="Tiefkühlfach"
+                  hint="Wenn etwas seit 2 Monaten im Tiefkühlfach liegt (um 9 Uhr)"
+                  checked={n.freezerReminder ?? true}
+                  onChange={(v) => set({ freezerReminder: v })}
+                />
+              </div>
+              <div className="py-1">
+                <Toggle
                   label="Zahl am App-Symbol"
                   hint="Meine offenen Aufgaben heute + überfällige (iPhone: App vom Homescreen)"
                   checked={n.appBadge ?? true}

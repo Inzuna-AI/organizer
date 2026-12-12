@@ -1,11 +1,11 @@
 ﻿import { useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useRoomMap } from '@/features/rooms'
 import { instanceKey, TaskItem, useAllTasks, useTaskInstances } from '@/features/tasks'
 import { EventItem, useAllEvents } from '@/features/events'
 import { NoteCard, useAllNotes } from '@/features/notes'
-import { RecipeRow, searchRecipes, useAllRecipes } from '@/features/meals'
-import { berlinDateString } from '@/lib/dates'
+import { RecipeRow, searchFreezer, searchRecipes, useAllRecipes, useFreezer } from '@/features/meals'
+import { berlinDateString, formatYmd } from '@/lib/dates'
 import type { EventInstance } from '@/lib/events'
 import { searchEvents, searchNotes, searchTasks } from './utils'
 
@@ -28,8 +28,16 @@ export function SearchPage() {
   const noteResult = useMemo(() => searchNotes(notes, query), [notes, query])
   const recipes = useAllRecipes()
   const recipeResult = useMemo(() => searchRecipes(recipes, query), [recipes, query])
+  const freezer = useFreezer()
+  const freezerResult = useMemo(() => searchFreezer(freezer, query), [freezer, query])
   const total =
-    result.open.length + result.done.length + evResult.upcoming.length + evResult.past.length + noteResult.length + recipeResult.length
+    result.open.length +
+    result.done.length +
+    evResult.upcoming.length +
+    evResult.past.length +
+    noteResult.length +
+    recipeResult.length +
+    freezerResult.length
   const evKey = (i: EventInstance) => (i.date ? `${i.event.id}:${i.date}` : i.event.id)
 
   return (
@@ -63,7 +71,7 @@ export function SearchPage() {
 
       {!query.trim() ? (
         <p className="py-8 text-center text-sm text-slate-500">
-          Sucht in Aufgaben (Titel, Beschreibung, Checkliste, Raum), Terminen (Titel, Ort, Notiz), Notizen (Titel, Text, Punkte) und Gerichten (Name, Zutaten, Notiz). Groß-/Kleinschreibung und Umlaute sind egal.
+          Sucht in Aufgaben (Titel, Beschreibung, Checkliste, Raum), Terminen (Titel, Ort, Notiz), Notizen (Titel, Text, Punkte), Gerichten (Name, Zutaten, Notiz) und im Tiefkühlfach. Groß-/Kleinschreibung und Umlaute sind egal.
         </p>
       ) : total === 0 ? (
         <p className="py-8 text-center text-sm text-slate-500">Nichts gefunden.</p>
@@ -117,6 +125,30 @@ export function SearchPage() {
               <ul className="space-y-2">
                 {recipeResult.map((r) => (
                   <RecipeRow key={r.id} recipe={r} today={today} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {freezerResult.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-semibold text-slate-500">Tiefkühlfach ({freezerResult.length})</h2>
+              <ul className="space-y-2">
+                {freezerResult.map((f) => (
+                  <li key={f.id}>
+                    <Link
+                      to={`/essen/tk/${encodeURIComponent(f.id)}`}
+                      className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 active:opacity-80"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium break-words">🧊 {f.title}</span>
+                        <span className="block text-xs text-slate-500">
+                          eingefroren {formatYmd(f.frozenAt)}
+                          {f.note ? ` · ${f.note}` : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm text-slate-500">{f.count} Essen</span>
+                    </Link>
+                  </li>
                 ))}
               </ul>
             </section>

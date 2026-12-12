@@ -20,6 +20,7 @@ function data(rooms: Room[], extra: Partial<DataFile> = {}): DataFile {
     recipes: [],
     meals: [],
     timetable: [],
+    freezer: [],
     devices: [],
     ...extra,
   }

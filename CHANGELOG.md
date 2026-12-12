@@ -3,6 +3,19 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.0.0] – 2026-12-12
+
+### Neu
+- Essen: neuer Reiter „🧊 TK-Fach“. Dort steht, was im Tiefkühlfach liegt: Name, Anzahl Essen, Datum des Einfrierens und Notiz (z. B. „ohne Beilage“). Mit − und + zählt man ganze Essen herunter oder hoch, beim letzten verschwindet der Eintrag (mit „Rückgängig“). Neue Einträge über „+“
+- Essensplan: Beim geplanten Mittagessen lässt sich unter „🧊 Davon einfrieren“ einstellen, wie viele Essen ins Tiefkühlfach kommen. Sie erscheinen dort am geplanten Tag, vorher unter „Wird eingefroren“
+- Essensplan: Beim Planen eines Tages lässt sich unter „🧊 Aus dem Tiefkühlfach“ (einklappbar, unter „Was essen wir?“) ein Essen auftauen. Wählt man ein Gericht, das noch im Tiefkühlfach liegt, fragt die App, ob es aufgetaut oder frisch gekocht wird. Dabei wird eins abgezogen, wird der Tag wieder geändert oder geleert, kommt es zurück ins Fach
+- Wiedervorlage: Liegt etwas seit 2 Monaten im Tiefkühlfach, steht es im Reiter oben unter „⏰ Liegt schon länger drin“, im Wochenplan erscheint ein Hinweis, und um 9 Uhr kommt eine Benachrichtigung (abschaltbar unter Benachrichtigungen → Tiefkühlfach). „In einem Monat wieder erinnern“ verschiebt die Wiedervorlage
+- Suche: findet auch Einträge im Tiefkühlfach
+
+### Hinweis
+- Benachrichtigungen: `scripts/notify.mjs` ist neu gebaut und muss ins Daten-Repo kopiert werden
+- Das Datenformat bleibt kompatibel (`schemaVersion` 2), ältere App-Versionen lassen das Tiefkühlfach unverändert stehen
+
 ## [1.21.0] – 2026-12-11
 
 ### Neu

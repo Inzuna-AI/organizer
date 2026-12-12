@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import type { Meal, Recipe } from '@/types/data'
+import type { FreezerItem, Meal, Recipe } from '@/types/data'
 import { addDays, berlinDateString, formatDay, formatYmd, nowIso, weekdayShort } from '@/lib/dates'
 import { holidayOn } from '@/lib/holidays'
 import { loadPref, savePref } from '@/lib/storage'
 import { Button } from '@/components/ui/Button'
+import { ChoiceDialog } from '@/components/ui/ChoiceDialog'
 import { Fab } from '@/components/ui/Fab'
 import { Tabs } from '@/components/ui/Tabs'
 import { TextareaField } from '@/components/ui/Field'
@@ -13,6 +14,7 @@ import { TextField } from '@/components/ui/TextField'
 import { useGoBack } from '@/components/layout/useGoBack'
 import { planAdd, shoppingActions, useAllShoppingItems, useShoppingLists } from '@/features/shopping'
 import { SwipeToClear } from './components/SwipeToClear'
+import { FreezeControl, FreezerDueHint, FreezerView, ThawList, useFreezerDueCount } from './components/Freezer'
 import {
   mealActions,
   recipeActions,
@@ -24,7 +26,9 @@ import {
   useRecipeMap,
   useRecipes,
   useSoonRecipes,
+  useFreezer,
 } from './store'
+import { freezerMatches, mealsLabel } from './freezer'
 import {
   categoryOptions,
   collectIngredients,
@@ -79,14 +83,16 @@ function useUsage(today: string) {
 
 // ---------- Übersicht: Wochenplan | Gerichte | Grundrezepte ----------
 
-type MealsView = 'week' | 'recipes' | 'basics'
+type MealsView = 'week' | 'recipes' | 'basics' | 'freezer'
 /** Wert von `?ansicht=` je Reiter (Wochenplan = ohne) */
-const VIEW_PARAM: Record<MealsView, string | null> = { week: null, recipes: 'gerichte', basics: 'grundrezepte' }
+const VIEW_PARAM: Record<MealsView, string | null> = { week: null, recipes: 'gerichte', basics: 'grundrezepte', freezer: 'tk' }
 
 export function MealsPage() {
   const [params, setParams] = useSearchParams()
   const ansicht = params.get('ansicht')
-  const view: MealsView = ansicht === 'gerichte' ? 'recipes' : ansicht === 'grundrezepte' ? 'basics' : 'week'
+  const view: MealsView =
+    ansicht === 'gerichte' ? 'recipes' : ansicht === 'grundrezepte' ? 'basics' : ansicht === 'tk' ? 'freezer' : 'week'
+  const due = useFreezerDueCount()
   const setView = (v: MealsView) => {
     const next = new URLSearchParams(params)
     const value = VIEW_PARAM[v]
@@ -102,10 +108,11 @@ export function MealsPage() {
           { value: 'week', label: '📅 Woche' },
           { value: 'recipes', label: '📖 Gerichte' },
           { value: 'basics', label: '🥣 Grundrezepte' },
+          { value: 'freezer', label: due > 0 ? '🧊 TK-Fach ⏰' : '🧊 TK-Fach' },
         ]}
         onChange={setView}
       />
-      {view === 'week' ? <WeekView /> : view === 'recipes' ? <RecipesView /> : <BasicsView />}
+      {view === 'week' ? <WeekView /> : view === 'recipes' ? <RecipesView /> : view === 'basics' ? <BasicsView /> : <FreezerView />}
     </div>
   )
 }
@@ -153,12 +160,19 @@ function WeekView() {
   function onUndo() {
     if (!undo) return
     const { meal } = undo
-    mealActions.set(meal.date, { recipeId: meal.recipeId, text: meal.text, note: meal.note })
+    mealActions.set(meal.date, {
+      recipeId: meal.recipeId,
+      text: meal.text,
+      note: meal.note,
+      freeze: meal.freeze ?? 0,
+      thawId: meal.thawId ?? null,
+    })
     setUndo(null)
   }
 
   return (
     <div className="space-y-3">
+      <FreezerDueHint />
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -212,6 +226,11 @@ function WeekView() {
                         </p>
                         {recipe && <RecipeBadges recipe={{ ...recipe, kind: null }} />}
                         {meal.note && <p className="text-xs whitespace-pre-line text-slate-500">{meal.note}</p>}
+                        {(meal.thawId || !!meal.freeze) && (
+                          <p className="text-xs text-sky-700 dark:text-sky-300">
+                            {meal.thawId ? '🧊 aus dem Tiefkühlfach' : `🧊 ${meal.freeze} Essen einfrieren`}
+                          </p>
+                        )}
                       </>
                     ) : (
                       <p className="text-sm text-slate-400">＋ Mittagessen planen</p>
@@ -390,8 +409,21 @@ export function MealDayPage() {
   const showSoon = soon.length > 0 && filter === EMPTY_FILTER
 
   const current = meal?.recipeId ? recipeMap.get(meal.recipeId) : null
+  const freezer = useFreezer()
+  const [frozen, setFrozen] = useState<{ recipeId: string; title: string; item: FreezerItem } | null>(null)
 
   function choose(recipeId: string | null, freeText = '') {
+    // Liegt das Gericht noch im Tiefkühlfach? Dann erst fragen: auftauen oder frisch kochen
+    const recipe = recipeId ? recipeMap.get(recipeId) : null
+    const inFreezer = recipe && meal?.recipeId !== recipeId ? freezerMatches(freezer, recipe, date) : []
+    if (recipe && inFreezer.length > 0) {
+      setFrozen({ recipeId: recipe.id, title: recipe.title, item: inFreezer[0] })
+      return
+    }
+    plan(recipeId, freeText)
+  }
+
+  function plan(recipeId: string | null, freeText = '') {
     mealActions.set(date, { recipeId, text: freeText, note })
     goBack()
   }
@@ -442,6 +474,7 @@ export function MealDayPage() {
             }}
             placeholder="z. B. doppelte Menge, Rest für Mittwoch"
           />
+          <FreezeControl meal={meal} />
           <div className="flex flex-wrap items-end gap-2">
             <TextField
               label="Auf anderen Tag verschieben"
@@ -474,7 +507,8 @@ export function MealDayPage() {
         </section>
       )}
 
-      <NoDishRow key={date} current={meal && !meal.recipeId ? meal.text : ''} onChoose={(t) => choose(null, t)} />
+      <NoDishRow key={date} current={meal && !meal.recipeId && !meal.thawId ? meal.text : ''} onChoose={(t) => choose(null, t)} />
+
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-500">{meal ? 'Etwas anderes wählen' : 'Gericht wählen'}</h3>
@@ -509,6 +543,7 @@ export function MealDayPage() {
             </div>
           </div>
         )}
+        <ThawList date={date} current={meal} onChosen={goBack} />
         {showSoon && (
           <div className="space-y-2">
             <p className="pt-1 text-xs font-semibold text-slate-500">🔖 Bald mal wieder</p>
@@ -534,7 +569,7 @@ export function MealDayPage() {
                 recipe={r}
                 usage={usage.get(r.id)}
                 today={today}
-                selected={meal?.recipeId === r.id}
+                selected={meal?.recipeId === r.id && !meal.thawId}
                 onSelect={() => choose(r.id)}
               />
             ))}
@@ -542,6 +577,28 @@ export function MealDayPage() {
         )}
       </section>
 
+      <ChoiceDialog<'thaw' | 'fresh'>
+        open={!!frozen}
+        title={frozen ? `„${frozen.title}“ ist noch im Tiefkühlfach` : ''}
+        message={
+          frozen
+            ? `${mealsLabel(frozen.item.count)}, eingefroren am ${formatYmd(frozen.item.frozenAt)}${frozen.item.note ? ` (${frozen.item.note})` : ''}.`
+            : ''
+        }
+        choices={[
+          { value: 'thaw', label: '🧊 Aus dem Tiefkühlfach nehmen' },
+          { value: 'fresh', label: 'Trotzdem frisch kochen' },
+        ]}
+        onChoose={(v) => {
+          const f = frozen
+          setFrozen(null)
+          if (!f || !v) return
+          if (v === 'thaw') {
+            mealActions.thaw(date, f.item)
+            goBack()
+          } else plan(f.recipeId)
+        }}
+      />
     </div>
   )
 }

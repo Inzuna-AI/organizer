@@ -235,6 +235,22 @@ Hinweise zur Umsetzung:
 - Heute: neuer sortierbarer Abschnitt `meal`, nur sichtbar, wenn es Gerichte oder Planungen für heute/morgen gibt.
 - Keine Push-Benachrichtigungen; `notify.mjs` kennt die neuen Sammlungen nur in `COLLECTIONS`.
 
+## Tiefkühlfach (`v2.0.0`)
+- [x] Reiter „🧊 TK-Fach“ im Essensplaner (`/essen?ansicht=tk`): Inhalt nach Alter, −/+ in ganzen Essen, „Wird eingefroren“ für geplante Tage, Eintrag anlegen/bearbeiten unter `/essen/tk/:id` (auch `neu`)
+- [x] Einfrieren aus dem Essensplan: „🧊 Davon einfrieren“ im geplanten Mittagessen (`/essen/tag/:date`)
+- [x] Auftauen beim Tag-Planen: einklappbarer Abschnitt „🧊 Aus dem Tiefkühlfach“ unter „Was essen wir?“ (über den Gerichten, Pref `mealsThawOpen`). Wird ein Gericht gewählt, das noch im Fach liegt (verknüpft oder gleicher Name, `freezerMatches`), fragt ein Dialog: auftauen oder frisch kochen
+- [x] Wiedervorlage nach 2 Monaten: in der App (Reiter, Hinweis im Wochenplan, ⏰ am Reiter) und per Push um 9 Uhr
+- [x] Treffer in der Suche; nicht in „Heute“
+
+Hinweise zur Umsetzung:
+- Sammlung `freezer` (`FreezerItem`), reine Logik in `features/meals/freezer.ts` (+ Test), Wiedervorlage in `lib/freezer.ts` (`freezerRemindDate`: `remindAt` oder `frozenAt` + 2 Monate, auch für notify).
+- Einfrieren: `Meal.freeze` (Anzahl) erzeugt den Eintrag `einfrieren:<Datum>` mit `frozenAt` = Tag. `syncFreezeEntry(prev, next)` übernimmt die Anzahl nur, wenn sich `freeze` geändert hat. Wird danach nur die Notiz o. Ä. geändert, bleibt ein herunter gezählter oder aufgebrauchter Eintrag, wie er ist. `freeze` 0 bzw. Tag geleert = Tombstone. Verschieben zieht den Eintrag aufs neue Datum.
+- Auftauen: `Meal.thawId` = Eintrag, von dem eins abgezogen wurde (`adjustCount`). Alle Änderungen am Tag laufen über `changeDay` in `store.ts`: Ändert sich `thawId` (anderes Gericht, Tag geleert), kommt das alte Essen zurück. Verschieben nimmt `thawId` mit, ohne zu zählen. Bei aufgetautem Essen kein „Davon einfrieren“. `MealInput.thawId`: fehlt = bleibt bei gleichem Gericht/Text.
+- Bei 0 Essen ist der Eintrag ein Tombstone mit `count` 0; +1 bzw. „Rückgängig“ belebt ihn wieder.
+- „In einem Monat wieder erinnern“ setzt `remindAt`. Ein neues Einfrierdatum im Formular löscht `remindAt`.
+- notify: `freezerReminder` in `reminders.ts`, an alle Geräte (ohne Personenbezug), ab 9 Uhr am Tag der Wiedervorlage oder am Tag danach, Schlüssel `tk|<Gerät>|<Eintrag>|<Datum>`. Gerät: `notify.freezerReminder` (fehlt = an).
+- Version 2.0.0 auf Wunsch des Nutzers. `schemaVersion` bleibt 2, weil nur optionale Felder und eine neue Sammlung dazukommen.
+
 ## Stundenplan (`v1.10.0`)
 - [x] Kalender mit Reitern „Kalender“ und „Stundenplan“ (gemeinsamer Baustein `components/ui/Tabs.tsx`, auch im Essensplaner)
 - [x] Stundenplan Mo–Fr, 9 Zeilen ab 8 Uhr, Spalten Uhrzeit, Lena, Christoph; Uhrzeiten und Spaltenköpfe voreingestellt, aber änderbar

@@ -15,7 +15,7 @@ import { EditEventPage, NewEventPage } from '@/features/events'
 const CalendarPage = lazy(() => import('@/features/calendar').then((m) => ({ default: m.CalendarPage })))
 import { ShoppingPage } from '@/features/shopping'
 import { NoteEditPage, NotesPage } from '@/features/notes'
-import { MealDayPage, MealShoppingPage, MealsPage, RecipeEditPage } from '@/features/meals'
+import { FreezerEditPage, MealDayPage, MealShoppingPage, MealsPage, RecipeEditPage } from '@/features/meals'
 import { TimetableView } from '@/features/timetable'
 import { RoomsPage } from '@/features/rooms'
 import { PersonsPage } from '@/features/persons'
@@ -38,6 +38,7 @@ const TITLES: Record<string, string> = {
   '/essen': 'Essen',
   '/essen/gerichte/neu': 'Neues Gericht',
   '/essen/einkaufen': 'Zutaten einkaufen',
+  '/essen/tk/neu': 'Tiefkühlfach',
   '/suche': 'Suche',
   '/einstellungen': 'Einstellungen',
   '/einstellungen/raeume': 'Räume',
@@ -50,6 +51,7 @@ function parentOf(pathname: string): string | null {
   if (pathname === '/suche') return '/'
   // Termine haben keine eigene Liste, sie stehen im Kalender
   if (pathname.startsWith('/termine/')) return '/kalender'
+  if (pathname.startsWith('/essen/tk/')) return '/essen?ansicht=tk'
   if (pathname.startsWith('/essen/')) return '/essen'
   const parts = pathname.split('/').filter(Boolean)
   return parts.length > 1 ? `/${parts.slice(0, -1).join('/')}` : null
@@ -111,7 +113,7 @@ function Shell() {
   }, [device, hasData])
   useAppBadge()
   useScrollPosition()
-  const title = TITLES[pathname] ?? (pathname.startsWith('/aufgaben/') ? 'Aufgabe' : pathname.startsWith('/termine/') ? 'Termin' : pathname.startsWith('/notizen/') ? 'Notiz' : pathname.startsWith('/essen/gerichte/') ? 'Rezept' : pathname.startsWith('/essen/tag/') ? 'Mittagessen' : 'Organizer')
+  const title = TITLES[pathname] ?? (pathname.startsWith('/aufgaben/') ? 'Aufgabe' : pathname.startsWith('/termine/') ? 'Termin' : pathname.startsWith('/notizen/') ? 'Notiz' : pathname.startsWith('/essen/gerichte/') ? 'Rezept' : pathname.startsWith('/essen/tag/') ? 'Mittagessen' : pathname.startsWith('/essen/tk/') ? 'Tiefkühlfach' : 'Organizer')
   // Lupe auf den Hauptseiten, die Aufgaben, Termine oder Notizen zeigen
   const searchable = pathname === '/' || pathname === '/aufgaben' || pathname === '/kalender' || pathname === '/notizen' || pathname === '/essen'
 
@@ -152,6 +154,7 @@ function Shell() {
           <Route path="/essen/tag/:date" element={<MealDayPage />} />
           <Route path="/essen/gerichte/:id" element={<RecipeEditPage />} />
           <Route path="/essen/einkaufen" element={<MealShoppingPage />} />
+          <Route path="/essen/tk/:id" element={<FreezerEditPage />} />
           <Route path="/suche" element={<SearchPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
           <Route path="/einstellungen/raeume" element={<RoomsPage />} />

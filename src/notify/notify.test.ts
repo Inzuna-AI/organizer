@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CalEvent, DataFile, Device, Note, NotifySettings, Occurrence, ShoppingItem, Task } from '@/types/data'
+import type { CalEvent, DataFile, Device, FreezerItem, Note, NotifySettings, Occurrence, ShoppingItem, Task } from '@/types/data'
 import { changeRun, composeMessage, detectChanges, eventsForDevice, testMessages } from './changes'
 import { expireDevices, withBadges, type PushPayload } from './common'
 import { badgeCount } from '@/lib/slots'
@@ -101,6 +101,7 @@ function data(o: Partial<DataFile> = {}): DataFile {
     recipes: [],
     meals: [],
     timetable: [],
+    freezer: [],
     devices: [device('d-me', ME), device('d-lena', LENA)],
     ...o,
   }
@@ -874,3 +875,48 @@ describe('App-Badge', () => {
     expect(out.map((m) => m.payload.badge)).toEqual([3, 0])
   })
 })
+
+describe('Tiefkühlfach-Wiedervorlage', () => {
+  const at = (iso: string) => new Date(iso)
+  const fz = (o: Partial<FreezerItem> = {}): FreezerItem => ({
+    id: 'tk1',
+    updatedAt: T0,
+    deleted: false,
+    createdBy: ME,
+    updatedBy: ME,
+    title: 'Gulasch',
+    count: 2,
+    frozenAt: '2026-09-19',
+    note: '',
+    ...o,
+  })
+
+  it('einmal an alle Geräte, ab 9 Uhr am Tag der Wiedervorlage', () => {
+    const d = data({ freezer: [fz()] })
+    expect(reminderRun(d, emptyState(), at('2026-11-19T07:30:00Z')).messages).toEqual([]) // 08:30
+    const run = reminderRun(d, emptyState(), at('2026-11-19T08:07:00Z')) // 09:07
+    expect(run.messages.map((m) => m.device.id).sort()).toEqual(['d-lena', 'd-me'])
+    expect(run.messages[0].payload).toMatchObject({ title: '🧊 Tiefkühlfach', url: '#/essen?ansicht=tk' })
+    expect(run.messages[0].payload.body).toContain('Gulasch')
+    expect(reminderRun(d, run.state, at('2026-11-19T08:37:00Z')).messages).toEqual([])
+    // Verpasst: am Tag danach noch, später nicht mehr
+    expect(reminderRun(d, emptyState(), at('2026-11-20T08:07:00Z')).messages).toHaveLength(2)
+    expect(reminderRun(d, emptyState(), at('2026-11-21T08:07:00Z')).messages).toEqual([])
+  })
+
+  it('nicht bei aufgebrauchten, verschobenen oder abgeschalteten', () => {
+    const t = at('2026-11-19T08:07:00Z')
+    expect(reminderRun(data({ freezer: [fz({ count: 0, deleted: true })] }), emptyState(), t).messages).toEqual([])
+    expect(reminderRun(data({ freezer: [fz({ remindAt: '2026-12-19' })] }), emptyState(), t).messages).toEqual([])
+    const off = data({ freezer: [fz()], devices: [device('d-me', ME, { freezerReminder: false })] })
+    expect(reminderRun(off, emptyState(), t).messages).toEqual([])
+  })
+
+  it('mehrere werden gebündelt', () => {
+    const d = data({ freezer: [fz(), fz({ id: 'tk2', title: 'Suppe' })], devices: [device('d-me', ME)] })
+    const run = reminderRun(d, emptyState(), at('2026-11-19T08:07:00Z'))
+    expect(run.messages).toHaveLength(1)
+    expect(run.messages[0].payload.body).toBe('2 Sachen liegen schon länger im Tiefkühlfach: Gulasch, Suppe')
+  })
+})
+

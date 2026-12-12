@@ -4,6 +4,7 @@ import { addDays } from '@/lib/dates'
 import { eventsBetween, involves } from '@/lib/events'
 import { sharedPersonIds } from '@/lib/persons'
 import { parseFixedReminder } from '@/lib/reminders'
+import { freezerRemindDate, inFreezer } from '@/lib/freezer'
 import { activePeriod, daysLeft, parsePeriodReminder, periodLabel, periodReminderDate, untilLabel } from '@/lib/periods'
 import {
   activeDevices,
@@ -248,6 +249,40 @@ export function dailySummary(
   return { payload: { title: 'Dein Tag', body: `${parts.join(', ')}\n${titles}`, url: '#/', tag: 'summary' } }
 }
 
+/** Wiedervorlage aus dem Tiefkühlfach: ab dieser Uhrzeit, am Tag der Wiedervorlage oder am Tag danach (verpasste Läufe) */
+export const FREEZER_TIME = '09:00'
+
+/**
+ * Wiedervorlage Tiefkühlfach (seit v2.0.0): Was seit 2 Monaten (bzw. bis zur gesetzten Wiedervorlage) im Fach liegt,
+ * kommt einmal als Nachricht an alle Geräte. Ohne Personenbezug, gebündelt zu einer Nachricht.
+ */
+export function freezerReminder(
+  data: DataFile,
+  device: Device,
+  now: Date,
+  state: NotifyState,
+): { payload: PushPayload; keys: string[] } | null {
+  if (device.notify.freezerReminder === false) return null
+  const { date: today, time } = berlinParts(now)
+  if (minutesOf(time) < minutesOf(FREEZER_TIME)) return null
+  const due = (data.freezer ?? []).filter((f) => {
+    if (!inFreezer(f, today)) return false
+    const at = freezerRemindDate(f)
+    return at <= today && today <= addDays(at, 1) && !state.sent[freezerKey(device, f.id, at)]
+  })
+  if (due.length === 0) return null
+  const keys = due.map((f) => freezerKey(device, f.id, freezerRemindDate(f)))
+  const body =
+    due.length === 1
+      ? `„${due[0].title}“ (${due[0].count} Essen) liegt schon länger im Tiefkühlfach.`
+      : `${due.length} Sachen liegen schon länger im Tiefkühlfach: ${listTitles(due.map((f) => f.title), 4)}`
+  return { payload: { title: '🧊 Tiefkühlfach', body, url: '#/essen?ansicht=tk', tag: 'freezer' }, keys }
+}
+
+function freezerKey(device: Device, itemId: string, remindDate: string): string {
+  return `tk|${device.id}|${itemId}|${remindDate}`
+}
+
 /** Alte Einträge entfernen, damit notify-state.json klein bleibt */
 export function pruneState(state: NotifyState, now: Date, days = 3): NotifyState {
   const limit = now.getTime() - days * 86_400_000
@@ -275,6 +310,11 @@ export function reminderRun(
     if (reminder) {
       messages.push({ device, payload: reminder.payload })
       for (const k of reminder.keys) next.sent[k] = at
+    }
+    const freezer = freezerReminder(data, device, now, next)
+    if (freezer) {
+      messages.push({ device, payload: freezer.payload })
+      for (const k of freezer.keys) next.sent[k] = at
     }
     const summary = dailySummary(data, device, now, next)
     if (summary) {
