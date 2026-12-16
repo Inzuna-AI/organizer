@@ -2,10 +2,22 @@
 // Jeder Artikel ist ein eigener Datensatz und wird beim Sync einzeln zusammengeführt.
 import { useMemo } from 'react'
 import type { DataFile, ShoppingItem, ShoppingList } from '@/types/data'
-import { nowIso } from '@/lib/dates'
+import { berlinDateString, nowIso } from '@/lib/dates'
 import { alive, newBase, tombstone, touch, updateById } from '@/lib/records'
+import { savePref } from '@/lib/storage'
+import { todaysTripLists } from '@/lib/trips'
 import { currentPersonId, updateData, useAppStore } from '@/store'
-import { nextOpenSortOrder, planAdd, planMove, reorderChanges, sortLists, splitItems } from './utils'
+import {
+  listCounts,
+  nextOpenSortOrder,
+  planAdd,
+  planMove,
+  reorderChanges,
+  sortLists,
+  splitItems,
+  tripChoices,
+  type TripList,
+} from './utils'
 
 export function useShoppingLists(): ShoppingList[] {
   const lists = useAppStore((s) => s.data?.shoppingLists)
@@ -21,6 +33,36 @@ export function useAllShoppingItems(): ShoppingItem[] {
 export function useListItems(listId: string | null) {
   const items = useAllShoppingItems()
   return useMemo(() => (listId ? splitItems(items, listId) : { open: [], later: [], checked: [] }), [items, listId])
+}
+
+function useListCounts(): TripList[] {
+  const lists = useShoppingLists()
+  const items = useAllShoppingItems()
+  return useMemo(() => listCounts(lists, items), [lists, items])
+}
+
+/** Alle Listen für „Wohin geht es heute?“ */
+export function useTripChoices(): TripList[] {
+  const counts = useListCounts()
+  return useMemo(() => tripChoices(counts), [counts])
+}
+
+/** Die gewählten Listen eines Einkaufs mit offenen Artikeln (gelöschte Listen fallen weg) */
+export function useTripLists(listIds: string[]): TripList[] {
+  return useListCounts().filter((l) => listIds.includes(l.id))
+}
+
+/** Listen, die zu den heutigen Einkäufen gehören */
+export function useTodaysTripLists(): TripList[] {
+  const tasks = useAppStore((s) => s.data?.tasks)
+  const occs = useAppStore((s) => s.data?.occurrences)
+  const today = berlinDateString()
+  return useTripLists(useMemo(() => todaysTripLists(tasks ?? [], occs ?? [], today), [tasks, occs, today]))
+}
+
+/** Merkt sich die Liste, mit der der Einkaufszettel öffnet (vor dem Wechsel zu /einkauf aufrufen) */
+export function openShoppingList(listId: string) {
+  savePref('shoppingList', listId)
 }
 
 export interface ItemInput {

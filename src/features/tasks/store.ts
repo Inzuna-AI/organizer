@@ -219,14 +219,31 @@ export const taskActions = {
   /**
    * Zeitraum-Aufgabe für heute vornehmen bzw. das zurücknehmen. Kein fester Termin:
    * Wird sie heute nicht erledigt, steht sie morgen wieder ganz normal im Zeitraum.
+   * listIds: bei Einkäufen die Einkaufslisten, die heute dran sind.
    */
-  setPlannedToday(t: TaskInstance, plan: boolean) {
+  setPlannedToday(t: TaskInstance, plan: boolean, listIds?: string[]) {
     const me = currentPersonId()
     updateData((d) => ({
       ...d,
       tasks: updateById<Task>(d.tasks, t.id, me, {
-        plannedFor: plan ? { date: berlinDateString(), personId: me, occurrenceDate: t.occurrenceDate ?? null } : null,
+        plannedFor: plan
+          ? {
+              date: berlinDateString(),
+              personId: me,
+              occurrenceDate: t.occurrenceDate ?? null,
+              ...(listIds ? { listIds } : {}),
+            }
+          : null,
       }),
+    }))
+  },
+
+  /** Einkaufslisten eines schon vorgenommenen Einkaufs ändern (wer ihn vorgenommen hat, bleibt) */
+  setTripLists(id: string, listIds: string[]) {
+    const me = currentPersonId()
+    updateData((d) => ({
+      ...d,
+      tasks: updateById<Task>(d.tasks, id, me, (t) => (t.plannedFor ? { plannedFor: { ...t.plannedFor, listIds } } : {})),
     }))
   },
 

@@ -168,6 +168,19 @@ Hinweise zur Umsetzung:
 - `listInstances` erzeugt einen Eintrag für heute (`current`, offen oder heute erledigt) und die früheren Male als erledigt (aus `occurrences`). `inView('period')` zeigt nur `current`.
 - In Heute nur, wenn vorgenommen oder heute erledigt, nie unter „Im Zeitraum“. Nicht im Kalender, App-Badge oder in der Zusammenfassung. Neu/erledigt/geändert werden gemeldet („· Dauerhaft“).
 
+## Einkauf für heute (`v2.1.0`)
+- [x] Schalter „🛒 Das ist ein Einkauf“ im Aufgabenformular (nur „Dauerhaft“ und „Zeitraum“)
+- [x] Beim Vornehmen für heute: Fenster „Wohin geht es heute?“, Einkaufslisten mit Zahl der offenen Artikel ankreuzen (mindestens eine, nichts vorausgewählt, Listen mit offenen Artikeln oben)
+- [x] Gewählte Listen stehen an der Aufgabe (Heute und Aufgaben → Zeitraum): Tipp öffnet die Liste, ✓ = nichts mehr offen, „Ändern“ öffnet die Auswahl
+- [x] Einkaufszettel: Ist eine gewählte Liste fertig, erscheint „Lidl ist fertig. Heute noch: Rewe (2)“ mit Sprung zur Liste
+- [x] Abhaken der Aufgabe fragt nach, solange auf gewählten Listen etwas offen ist
+
+Hinweise zur Umsetzung:
+- Felder `tasks[].shopping` und `plannedFor.listIds`. Die Auswahl verfällt mit `plannedFor` am Tagesende. Ändern (`taskActions.setTripLists`) lässt `plannedFor.personId` stehen. „Nächster Einkauf“ zählt nicht als offen.
+- `tasks` importiert aus `shopping`, nicht umgekehrt: Der Einkaufszettel ermittelt die heutigen Listen über `lib/trips.ts` (`todaysTripLists`) direkt aus den Daten.
+- Nachfrage beim Abhaken: `useTripCheck` (Aufgabenzeile und Bearbeiten-Seite). Fenster in der Aufgabenzeile laufen über `createPortal`, weil die Zeile verschiebbar ist (`transform`).
+- Gibt es keine Einkaufslisten, wird ohne Auswahl vorgenommen.
+
 ## Sortierung, Kinder, Samsung-Push (`v1.16.0`)
 - [x] Aufgaben und Heute: Sortierung Standard / Raum / Person / Dauer (kurz bzw. lang zuerst) innerhalb der Gruppen bzw. Abschnitte (Prefs `taskSort`, `todaySort`)
 - [x] Person als „Kind ohne eigenes Gerät“ (`persons[].child`): erscheint bei allen unter „Meine“ und in deren Benachrichtigungen

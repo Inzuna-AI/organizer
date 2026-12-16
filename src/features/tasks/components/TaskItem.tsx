@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { motion, useMotionValue, useTransform, type PanInfo } from 'motion/react'
 import { useMouse } from '@/components/layout/useWide'
@@ -6,6 +6,7 @@ import { useAppStore } from '@/store'
 import { berlinDateString, formatDay } from '@/lib/dates'
 import { PersonBadge, usePersonMap } from '@/features/persons'
 import { useRoomMap } from '@/features/rooms'
+import { TripListsDialog, useShoppingLists } from '@/features/shopping'
 import { taskActions } from '../store'
 import { describePeriodRepeat, isOngoing, periodInterval, periodLabel, untilLabel } from '@/lib/periods'
 import {
@@ -18,8 +19,11 @@ import {
   taskLink,
   taskPeriod,
   taskTime,
+  tripListIds,
   type TaskInstance,
 } from '../utils'
+import { TripRow } from './TripRow'
+import { useTripCheck } from './useTripCheck'
 
 /** So weit nach rechts wischen, um eine Zeitraum- oder Daueraufgabe für heute vorzunehmen (bzw. zurückzunehmen) */
 const SWIPE_PX = 90
@@ -47,7 +51,20 @@ export function TaskItem({ task, showDate = false }: Props) {
   const canPlan = canPlanToday(task, today)
   const planned = plannedToday(task, today)
   const plannedBy = planned && task.plannedFor?.personId !== meId ? persons.get(task.plannedFor?.personId ?? '') : undefined
-  const togglePlanned = () => taskActions.setPlannedToday(task, !planned)
+  // Einkauf: beim Vornehmen erst fragen, welche Einkaufslisten heute dran sind
+  const hasLists = useShoppingLists().length > 0
+  const trip = hasLists ? tripListIds(task, today) : null
+  const [choosingLists, setChoosingLists] = useState(false)
+  const tripCheck = useTripCheck(trip ?? [])
+  const togglePlanned = () => {
+    if (!planned && task.shopping && hasLists) setChoosingLists(true)
+    else taskActions.setPlannedToday(task, !planned)
+  }
+  function chooseLists(listIds: string[]) {
+    setChoosingLists(false)
+    if (planned) taskActions.setTripLists(task.id, listIds)
+    else taskActions.setPlannedToday(task, true, listIds)
+  }
 
   // Wischen nach rechts (nur Zeitraum- und Daueraufgaben, nicht mit der Maus): für heute vornehmen bzw. zurücknehmen
   const swipe = canPlan && !mouse
@@ -91,7 +108,7 @@ export function TaskItem({ task, showDate = false }: Props) {
       >
         <button
           type="button"
-          onClick={() => taskActions.toggle(task)}
+          onClick={() => tripCheck.confirm(() => taskActions.toggle(task))}
           aria-label={done ? `„${task.title}“ wieder öffnen` : `„${task.title}“ erledigen`}
           aria-pressed={done}
           className="flex w-14 shrink-0 items-center justify-center active:bg-slate-50"
@@ -108,71 +125,74 @@ export function TaskItem({ task, showDate = false }: Props) {
             )}
           </span>
         </button>
-        <Link to={taskLink(task)} className="min-w-0 flex-1 py-3 pr-3">
-          <div className="flex items-start gap-2">
-            <p className={`min-w-0 flex-1 font-medium ${done ? 'text-slate-400 line-through' : ''}`}>
-              {task.priority === 'high' && !done && (
-                <span className="mr-1 font-bold text-red-600" aria-label="Hohe Priorität">
-                  !
+        <div className="min-w-0 flex-1">
+          <Link to={taskLink(task)} className="block py-3 pr-3">
+            <div className="flex items-start gap-2">
+              <p className={`min-w-0 flex-1 font-medium ${done ? 'text-slate-400 line-through' : ''}`}>
+                {task.priority === 'high' && !done && (
+                  <span className="mr-1 font-bold text-red-600" aria-label="Hohe Priorität">
+                    !
+                  </span>
+                )}
+                {task.title}
+              </p>
+              {room && (
+                // Raum rechts neben den Personen: breite Zeilen mit Namen, schmale (Handy, Kacheln in Heute) nur das
+                // Symbol (Name steht dort in der Zeile darunter)
+                <span className="flex h-7 shrink-0 items-center gap-1.5 text-xs text-slate-600" title={room.name}>
+                  <span className="hidden max-w-40 truncate @xl:inline">{room.name}</span>
+                  <span aria-hidden="true" className="text-base leading-none">
+                    {room.icon}
+                  </span>
                 </span>
               )}
-              {task.title}
-            </p>
-            {room && (
-              // Raum rechts neben den Personen: breite Zeilen mit Namen, schmale (Handy, Kacheln in Heute) nur das
-              // Symbol (Name steht dort in der Zeile darunter)
-              <span className="flex h-7 shrink-0 items-center gap-1.5 text-xs text-slate-600" title={room.name}>
-                <span className="hidden max-w-40 truncate @xl:inline">{room.name}</span>
-                <span aria-hidden="true" className="text-base leading-none">
-                  {room.icon}
+              {task.assigneeIds.length > 0 && (
+                <span className="flex shrink-0 -space-x-1">
+                  {task.assigneeIds.map((id) => {
+                    const p = persons.get(id)
+                    return p ? <PersonBadge key={id} person={p} /> : null
+                  })}
                 </span>
-              </span>
-            )}
-            {task.assigneeIds.length > 0 && (
-              <span className="flex shrink-0 -space-x-1">
-                {task.assigneeIds.map((id) => {
-                  const p = persons.get(id)
-                  return p ? <PersonBadge key={id} person={p} /> : null
-                })}
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-            {period ? (
-              <span className={overdue ? 'font-medium text-red-600' : ''}>
-                {showDate ? `${periodLabel(period, task.period ?? 'week', today)} · ` : ''}
-                {period.from > today ? `ab ${formatDay(period.from, today)}` : untilLabel(period.to, today)}
-              </span>
-            ) : (
-              (showDate || overdue) &&
-              date && <span className={overdue ? 'font-medium text-red-600' : ''}>{formatDay(date, today)}</span>
-            )}
-            {isOngoing(task) && (
-              <span>
-                ∞ Dauerhaft
-                {done && task.occurrenceDate ? ` · ${formatDay(task.occurrenceDate, today)}` : ''}
-              </span>
-            )}
-            {planned && (
-              <span className="font-medium text-brand-700">📌 {plannedBy ? `${plannedBy.name}: heute` : 'Heute vorgenommen'}</span>
-            )}
-            {time && <span>{time} Uhr</span>}
-            {task.recurrenceRule && (
-              <span title="Wiederkehrend">
-                <span aria-label="Wiederkehrend">↻</span>
-                {period ? ` ${describePeriodRepeat(task.period ?? 'week', periodInterval(task))}` : ''}
-                {task.moved ? ' verschoben' : ''}
-              </span>
-            )}
-            {task.durationMin ? <span>{formatDuration(task.durationMin)}</span> : null}
-            {room && <span className="text-slate-600 @xl:hidden">{room.name}</span>}
-            {progress.total > 0 && (
-              <span>
-                ☑ {progress.done}/{progress.total}
-              </span>
-            )}
-          </div>
-        </Link>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+              {period ? (
+                <span className={overdue ? 'font-medium text-red-600' : ''}>
+                  {showDate ? `${periodLabel(period, task.period ?? 'week', today)} · ` : ''}
+                  {period.from > today ? `ab ${formatDay(period.from, today)}` : untilLabel(period.to, today)}
+                </span>
+              ) : (
+                (showDate || overdue) &&
+                date && <span className={overdue ? 'font-medium text-red-600' : ''}>{formatDay(date, today)}</span>
+              )}
+              {isOngoing(task) && (
+                <span>
+                  ∞ Dauerhaft
+                  {done && task.occurrenceDate ? ` · ${formatDay(task.occurrenceDate, today)}` : ''}
+                </span>
+              )}
+              {planned && (
+                <span className="font-medium text-brand-700">📌 {plannedBy ? `${plannedBy.name}: heute` : 'Heute vorgenommen'}</span>
+              )}
+              {time && <span>{time} Uhr</span>}
+              {task.recurrenceRule && (
+                <span title="Wiederkehrend">
+                  <span aria-label="Wiederkehrend">↻</span>
+                  {period ? ` ${describePeriodRepeat(task.period ?? 'week', periodInterval(task))}` : ''}
+                  {task.moved ? ' verschoben' : ''}
+                </span>
+              )}
+              {task.durationMin ? <span>{formatDuration(task.durationMin)}</span> : null}
+              {room && <span className="text-slate-600 @xl:hidden">{room.name}</span>}
+              {progress.total > 0 && (
+                <span>
+                  ☑ {progress.done}/{progress.total}
+                </span>
+              )}
+            </div>
+          </Link>
+          {trip && <TripRow listIds={trip} onEdit={() => setChoosingLists(true)} />}
+        </div>
         {canPlan && mouse && (
           <button
             type="button"
@@ -188,6 +208,15 @@ export function TaskItem({ task, showDate = false }: Props) {
           </button>
         )}
       </motion.div>
+      {choosingLists && (
+        <TripListsDialog
+          selected={trip ?? []}
+          submitLabel={planned ? 'Übernehmen' : 'Heute vornehmen'}
+          onSubmit={chooseLists}
+          onClose={() => setChoosingLists(false)}
+        />
+      )}
+      {tripCheck.dialog}
     </li>
   )
 }

@@ -17,6 +17,7 @@ import { TaskFilters, type FilterValue } from './components/TaskFilters'
 import { TaskForm } from './components/TaskForm'
 import { TaskSortChips, useTaskSort } from './components/TaskSort'
 import { TaskItem } from './components/TaskItem'
+import { useTripCheck } from './components/useTripCheck'
 import {
   filterTasks,
   groupByDay,
@@ -24,6 +25,7 @@ import {
   instanceKey,
   inView,
   matchesFilter,
+  tripListIds,
   type TaskInput,
   type TaskView,
 } from './utils'
@@ -188,6 +190,10 @@ export function EditTaskPage() {
   const persons = usePersonMap()
   const personList = usePersons()
   const [pending, setPending] = useState<TaskInput | null>(null)
+  const today = berlinDateString()
+  // Einkauf für heute: vor dem Abhaken auf offene Listen hinweisen
+  const current = task && (instance ?? (isOngoing(task) ? { ...task, occurrenceDate: today } : task))
+  const tripCheck = useTripCheck((current && tripListIds(current, today)) ?? [])
 
   if (!task) {
     return (
@@ -210,7 +216,6 @@ export function EditTaskPage() {
   const instanceMode = fixed && !!inst && !periodTask
   const formInitial = instanceMode ? { ...task, startAt: inst.startAt, allDay: inst.allDay } : task
   const editor = task.updatedBy ? persons.get(task.updatedBy)?.name : null
-  const today = berlinDateString()
   // Daueraufgabe: erledigt gilt nur für heute
   const ongoing = isOngoing(task)
   const doneToday = ongoing
@@ -328,7 +333,11 @@ export function EditTaskPage() {
             <Button
               variant={instDone ? 'secondary' : 'primary'}
               block
-              onClick={() => taskActions.setInstanceDone(task.id, instDate, !instDone)}
+              onClick={() => {
+                const toggle = () => taskActions.setInstanceDone(task.id, instDate, !instDone)
+                if (instDone) toggle()
+                else tripCheck.confirm(toggle)
+              }}
             >
               {instDone ? '↺ Wieder öffnen' : periodTask ? '✓ Erledigt' : '✓ Termin erledigt'}
             </Button>
@@ -364,9 +373,12 @@ export function EditTaskPage() {
           <Button
             variant={done ? 'secondary' : 'primary'}
             block
-            onClick={() =>
-              ongoing ? taskActions.setInstanceDone(task.id, today, !done) : taskActions.setDone(task.id, !done)
-            }
+            onClick={() => {
+              const toggle = () =>
+                ongoing ? taskActions.setInstanceDone(task.id, today, !done) : taskActions.setDone(task.id, !done)
+              if (done) toggle()
+              else tripCheck.confirm(toggle)
+            }}
           >
             {done ? '↺ Wieder öffnen' : ongoing ? '✓ Für heute erledigt' : '✓ Als erledigt markieren'}
           </Button>
@@ -411,6 +423,7 @@ export function EditTaskPage() {
         {editor ? ` von ${editor}` : ''}
       </p>
 
+      {tripCheck.dialog}
       <ChoiceDialog<Scope>
         open={!!pending}
         title="Termin verschieben"

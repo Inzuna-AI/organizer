@@ -46,6 +46,27 @@ export function nextOpenSortOrder(items: ShoppingItem[], listId: string, later =
   return max + 1
 }
 
+export interface TripList {
+  id: string
+  name: string
+  /** offene Artikel (ohne „Nächster Einkauf“) */
+  open: number
+}
+
+/** Listen mit Zahl der offenen Artikel, in der Reihenfolge von `lists` */
+export function listCounts(lists: ShoppingList[], items: ShoppingItem[]): TripList[] {
+  const open = new Map<string, number>()
+  for (const i of items) {
+    if (!i.deleted && !i.checked && !i.later) open.set(i.listId, (open.get(i.listId) ?? 0) + 1)
+  }
+  return lists.map((l) => ({ id: l.id, name: l.name, open: open.get(l.id) ?? 0 }))
+}
+
+/** Für die Auswahl „Wohin geht es heute?“: Listen mit offenen Artikeln zuerst, sonst bisherige Reihenfolge */
+export function tripChoices(counts: TripList[]): TripList[] {
+  return [...counts.filter((l) => l.open > 0), ...counts.filter((l) => l.open === 0)]
+}
+
 export type AddPlan = { kind: 'exists'; id: string } | { kind: 'reopen'; id: string } | { kind: 'create' }
 
 /**

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { AnimatePresence, LayoutGroup, motion, Reorder, useDragControls } from 'motion/react'
 import type { ShoppingItem, ShoppingList } from '@/types/data'
 import { loadPref, savePref } from '@/lib/storage'
+import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { OrderSheet } from '@/components/ui/OrderSheet'
 import { DEFAULT_POLL_MS, setSyncInterval } from '@/store'
-import { shoppingActions, useAllShoppingItems, useListItems, useShoppingLists } from './store'
+import { shoppingActions, useAllShoppingItems, useListItems, useShoppingLists, useTodaysTripLists } from './store'
 import { AddItemInput } from './components/AddItemInput'
 import { ItemRow } from './components/ItemRow'
 
@@ -30,6 +31,10 @@ export function ShoppingPage() {
   const list = lists.find((l) => l.id === listId) ?? null
   const otherLists = lists.filter((l) => l.id !== listId)
   const { open, later, checked } = useListItems(listId)
+  // Heutiger Einkauf: Ist diese Liste fertig, auf die übrigen gewählten hinweisen
+  const trip = useTodaysTripLists()
+  const tripRest =
+    open.length === 0 && trip.some((l) => l.id === listId) ? trip.filter((l) => l.id !== listId && l.open > 0) : []
 
   const [doneOpen, setDoneOpenState] = useState<boolean>(() => loadPref('shoppingDoneOpen', true))
   const [laterOpen, setLaterOpenState] = useState<boolean>(() => loadPref('shoppingLaterOpen', true))
@@ -148,7 +153,18 @@ export function ShoppingPage() {
       />
 
       <LayoutGroup>
-        {open.length === 0 ? (
+        {tripRest.length > 0 ? (
+          <div role="status" className="space-y-3 rounded-2xl border-2 border-brand-700 bg-brand-50 p-4">
+            <p className="font-medium">✓ {list?.name} ist fertig. Heute noch:</p>
+            <div className="flex flex-wrap gap-2">
+              {tripRest.map((l) => (
+                <Button key={l.id} onClick={() => select(l.id)}>
+                  {l.name} ({l.open}) ›
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : open.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
             {checked.length > 0 ? 'Alles eingekauft. 🎉' : 'Die Liste ist leer.'}
           </p>

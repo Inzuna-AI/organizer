@@ -92,6 +92,7 @@ export type TaskInput = Pick<
   | 'reminderTimes'
   | 'period'
   | 'ongoing'
+  | 'shopping'
 >
 
 export function createTask(input: TaskInput, personId: string | null): Task {
@@ -424,6 +425,11 @@ export function plannedToday(t: TaskInstance, today: string): boolean {
   if (!p || p.date !== today) return false
   if (isOngoing(t)) return t.occurrenceDate === today
   return isPeriodTask(t) && (p.occurrenceDate ?? null) === (t.occurrenceDate ?? null)
+}
+
+/** Einkauf, der für heute vorgenommen und noch offen ist: gewählte Einkaufslisten (evtl. leer). Sonst null. */
+export function tripListIds(t: TaskInstance, today: string): string[] | null {
+  return t.shopping && t.status === 'open' && plannedToday(t, today) ? (t.plannedFor?.listIds ?? []) : null
 }
 
 // ---------- Heute-Ansicht ----------

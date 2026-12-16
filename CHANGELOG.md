@@ -3,6 +3,17 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.1.0] – 2026-12-16
+
+### Neu
+- Aufgaben: Daueraufgaben und Aufgaben mit Zeitraum lassen sich mit „🛒 Das ist ein Einkauf“ markieren. Nimmt man sie für heute vor, fragt die App „Wohin geht es heute?“, und man kreuzt die Einkaufslisten an. Dabei steht, wie viele Artikel auf jeder Liste offen sind. Die Auswahl gilt nur für diesen Tag
+- Heute: Die gewählten Listen stehen direkt an der Aufgabe (z. B. „Lidl 12 · Rewe 2“). Ein Tipp öffnet die Liste, ✓ bedeutet fertig, über „Ändern“ lässt sich die Auswahl anpassen
+- Einkauf: Ist eine der heutigen Listen abgearbeitet, zeigt der Einkaufszettel, wo heute noch etwas offen ist, und springt auf Tipp dorthin
+- Beim Abhaken des Einkaufs fragt die App nach, wenn auf einer gewählten Liste noch Artikel offen sind
+
+### Hinweis
+- Das Datenformat bleibt kompatibel (`schemaVersion` 2), das Daten-Repo braucht keine Änderung
+
 ## [2.0.0] – 2026-12-12
 
 ### Neu

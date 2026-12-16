@@ -77,6 +77,11 @@ export interface Task extends BaseRecord {
    * danach verfällt es still. Bei Serien nur für den Zeitraum `occurrenceDate`. Fehlt/null = nicht vorgenommen.
    */
   plannedFor?: PlannedFor | null
+  /**
+   * Zeitraum- oder Daueraufgabe ist ein Einkauf (optional): Beim Vornehmen für heute werden die
+   * Einkaufslisten gewählt (`plannedFor.listIds`). Fehlt = nein.
+   */
+  shopping?: boolean
 }
 
 export interface PlannedFor {
@@ -86,6 +91,8 @@ export interface PlannedFor {
   personId: string | null
   /** bei Serien: erster Tag des Zeitraums, bei Daueraufgaben der Tag selbst; sonst null */
   occurrenceDate: string | null
+  /** nur bei Einkäufen (`shopping`): ids der Einkaufslisten, die heute dran sind */
+  listIds?: string[]
 }
 
 export interface Occurrence extends BaseRecord {

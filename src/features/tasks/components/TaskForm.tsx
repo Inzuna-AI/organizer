@@ -91,6 +91,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
       ? (normalizePeriodReminders(initial.reminderTimes) ?? [])
       : DEFAULT_PERIOD_REMINDERS,
   )
+  const [shopping, setShopping] = useState(!!initial?.shopping)
   const ruleDate = seriesDate ?? date
   const today = berlinDateString()
   const [kind, setKind] = useState<Kind>(() => initialKind(initial, defaults))
@@ -146,6 +147,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
         allDay: false,
         period: null,
         ongoing: true,
+        shopping: shopping || undefined,
         recurrenceRule: null,
         recurrenceMode: 'fixed',
         rotation: false,
@@ -160,6 +162,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
         allDay: true,
         period: period.unit,
         ongoing: undefined,
+        shopping: shopping || undefined,
         recurrenceRule: period.repeat ? periodRule(period.unit, period.repeat) : null,
         recurrenceMode: 'fixed',
         rotation: !!period.repeat && period.rotation && assigneeIds.length >= 2,
@@ -174,6 +177,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
         allDay: false,
         period: null,
         ongoing: undefined,
+        shopping: undefined,
         recurrenceRule: null,
         recurrenceMode: 'fixed',
         rotation: false,
@@ -187,6 +191,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
       ...common,
       period: null,
       ongoing: undefined,
+      shopping: undefined,
       startAt,
       allDay,
       recurrenceRule: recurrence.spec && startAt ? buildRule(recurrence.spec, ruleDate || date, recurrence.mode) : null,
@@ -280,6 +285,22 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
           ) : kind === 'period' ? (
             <PeriodReminderField value={periodReminders} onChange={setPeriodReminders} />
           ) : null}
+          {(kind === 'ongoing' || kind === 'period') && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={shopping}
+                onChange={(e) => setShopping(e.target.checked)}
+                className="mt-0.5 size-6 shrink-0 accent-brand-700"
+              />
+              <span>
+                <span className="block text-sm font-medium text-slate-700">🛒 Das ist ein Einkauf</span>
+                <span className="block text-xs text-slate-500">
+                  Beim Vornehmen für heute wählst du aus, welche Einkaufslisten dran sind.
+                </span>
+              </span>
+            </label>
+          )}
         </div>
       </Card>
 

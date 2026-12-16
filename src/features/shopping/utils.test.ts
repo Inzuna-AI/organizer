@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ShoppingItem, ShoppingList } from '@/types/data'
-import { nameKey, nextOpenSortOrder, planAdd, planMove, previewLists, reorderChanges, splitItems, suggest } from './utils'
+import { listCounts, tripChoices, nameKey, nextOpenSortOrder, planAdd, planMove, previewLists, reorderChanges, splitItems, suggest } from './utils'
 
 let n = 0
 function item(p: Partial<ShoppingItem>): ShoppingItem {
@@ -218,5 +218,36 @@ describe('planMove', () => {
   it('abgehakte gleiche Artikel auf der Zielliste stören nicht', () => {
     const items = [item({ id: 'a', name: 'Milch' }), item({ id: 'b', listId: 'X', name: 'Milch', checked: true })]
     expect([...planMove(items, 'a', 'X').keys()]).toEqual(['a'])
+  })
+})
+
+describe('Listen für den heutigen Einkauf', () => {
+  const lists = ['dm', 'lidl', 'rewe'].map(
+    (id, k): ShoppingList => ({
+      id,
+      name: id,
+      sortOrder: k,
+      updatedAt: '',
+      deleted: false,
+      createdBy: null,
+      updatedBy: null,
+    }),
+  )
+
+  it('zählt nur Offenes auf der aktuellen Liste, Listen mit Artikeln stehen vorn', () => {
+    const counts = listCounts(lists, [
+      item({ listId: 'lidl' }),
+      item({ listId: 'lidl', checked: true }),
+      item({ listId: 'rewe' }),
+      item({ listId: 'rewe' }),
+      item({ listId: 'rewe', later: true }),
+      item({ listId: 'dm', deleted: true }),
+    ])
+    expect(counts.map((l) => [l.id, l.open])).toEqual([
+      ['dm', 0],
+      ['lidl', 1],
+      ['rewe', 2],
+    ])
+    expect(tripChoices(counts).map((l) => l.id)).toEqual(['lidl', 'rewe', 'dm'])
   })
 })
