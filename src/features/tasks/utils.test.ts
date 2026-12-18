@@ -11,6 +11,7 @@ import {
   groupByPeriod,
   isOverdue,
   periodChoices,
+  revertDone,
   skippedStart,
   sortTasks,
   taskDate,
@@ -453,5 +454,30 @@ describe('Aufgaben mit Zeitraum', () => {
 
   it('ohne Datum kein Zeitraum', () => {
     expect(createTask({ ...week, startAt: null, period: 'week' }, null).period).toBeNull()
+  })
+})
+
+describe('revertDone („Rückgängig“ nach dem Abhaken)', () => {
+  it('einmalige Aufgabe wieder offen', () => {
+    const before = task({ id: 'x', title: 'Altglas' })
+    const done = { ...before, status: 'done' as const, completedAt: '2026-11-19T10:00:00Z' }
+    const out = revertDone({ tasks: [done], occurrences: [] }, { task: before, date: null, occurrence: null, startAfter: null }, 'ich')
+    expect(out.tasks[0]).toMatchObject({ status: 'open', completedAt: null, updatedBy: 'ich' })
+  })
+
+  it('ab Erledigung: Beginn und „Diesmal zuständig“ kommen zurück', () => {
+    const before = task({ id: 's', startAt: '2026-11-15', allDay: true, period: 'month', recurrenceRule: 'FREQ=MONTHLY', recurrenceMode: 'after_completion' })
+    const open = upsertOccurrence([], 's', '2026-11-15', 'lena', { assigneeId: 'lena' })
+    const done = upsertOccurrence(open, 's', '2026-11-15', 'ich', { status: 'done', completedAt: '2026-11-19T10:00:00Z' })
+    const after = { ...before, startAt: '2026-12-19' }
+    const undo = { task: before, date: '2026-11-15', occurrence: open[0], startAfter: '2026-12-19' }
+    const out = revertDone({ tasks: [after], occurrences: done }, undo, 'ich')
+    expect(out.tasks[0].startAt).toBe('2026-11-15')
+    expect(out.occurrences[0]).toMatchObject({ status: 'open', completedAt: null, assigneeId: 'lena', deleted: false })
+    // Ohne vorherigen Eintrag: Tombstone
+    expect(revertDone({ tasks: [after], occurrences: done }, { ...undo, occurrence: null }, 'ich').occurrences[0].deleted).toBe(true)
+    // Inzwischen woanders geöffnet: nichts tun
+    const other = { tasks: [after], occurrences: open }
+    expect(revertDone(other, undo, 'ich')).toBe(other)
   })
 })

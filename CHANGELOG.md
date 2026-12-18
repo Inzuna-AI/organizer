@@ -3,6 +3,14 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.4.0] – 2026-12-18
+
+### Neu
+- Aufgaben: Nach dem Abhaken erscheint unten für 5 Sekunden ein Hinweis mit „Rückgängig“, falls man sich vertippt hat. Das gilt für alle Arten von Aufgaben, auch in Heute und in der Aufgabe selbst
+
+### Geändert
+- Aufgaben: Am Reiter „Erledigt“ steht keine Anzahl mehr
+
 ## [2.3.0] – 2026-12-18
 
 ### Neu

@@ -151,6 +151,13 @@ Hinweise zur Umsetzung:
 - Push: Zurückgestellte und direkt für später angelegte Artikel lösen nichts aus; Zurückholen zählt als neuer Artikel.
 - Zeitraum-Erinnerungen: Logik in `lib/periods.ts` (`PERIOD_REMINDERS`, `parsePeriodReminder`, `normalizePeriodReminders`, `periodReminderDate`, `activePeriod`, `daysLeft`). Start = erster Tag (Jahr: 2. Januar). Ende = Woche Freitag, Monat Ende − 6, Quartal Ende − 13, Halbjahr/Jahr erster Tag des letzten Monats; nur wenn offen. In `notify/reminders.ts` als `myPeriodTasks` (Fenster −15/+30 Min., Schlüssel `r|<gerät>|<task>|<von>|<code>`), an die aktuell zuständige Person (Rotation). Formular: `PeriodReminderField`. Bestehende Zeitraum-Aufgaben haben erst nach Bearbeiten Erinnerungen.
 
+## Rückgängig nach dem Abhaken (`v2.4.0`)
+- [x] Hinweis „… erledigt · Rückgängig“ (5 s) nach dem Abhaken jeder Aufgabe, bleibt beim Seitenwechsel stehen
+
+Hinweise zur Umsetzung:
+- `withUndo` in `features/tasks/store.ts` umschließt `setDone` und `setInstanceDone` und merkt den Stand davor (`useDoneUndo`, nur im Speicher). `revertDone` (`utils.ts`) stellt genau diesen Stand wieder her, auch `startAt` bei „ab Erledigung“ und „Diesmal zuständig“. Anzeige: `TaskUndo` in der `Shell`, Baustein `components/ui/UndoToast`.
+- Das Abhaken wird nach 2 s gespeichert. Wer erst danach zurücknimmt, hat die Nachricht „erledigt“ an die andere Person evtl. schon ausgelöst.
+
 ## Zeitraum ab Erledigung (`v2.2.0`)
 - [x] Wiederkehrende Zeitraum-Aufgaben zählen ab dem Tag der Erledigung (erledigt 15.01. → wieder offen 15.02. bis 14.03.), danach überfällig
 - [x] Wahl je Aufgabe: „Ab Erledigung“ (Standard) oder „Fester Kalender“ (bisheriges Verhalten); alle bestehenden Serien wurden umgestellt

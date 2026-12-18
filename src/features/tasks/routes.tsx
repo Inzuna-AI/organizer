@@ -106,7 +106,7 @@ export function TasksPage() {
             }`}
           >
             {v.label}
-            <span className="ml-1 text-xs text-slate-500">{counts[v.key]}</span>
+            {v.key !== 'done' && <span className="ml-1 text-xs text-slate-500">{counts[v.key]}</span>}
           </button>
         ))}
       </div>

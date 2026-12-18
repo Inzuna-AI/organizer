@@ -451,7 +451,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 | Bereich (`src/features/…`) | Abschnitte in UMSETZUNG.md |
 |---|---|
 | `setup`, `settings`, Sync, Suche, Dark Mode, Backup | Phase 1, Phase 5 |
-| `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum ab Erledigung, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Einkauf für heute, Sortierung und Kinder |
+| `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum ab Erledigung, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Einkauf für heute, Rückgängig nach dem Abhaken, Sortierung und Kinder |
 | `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen, PC-Ansicht (Kacheln) |
 | `calendar`, `events`, `timetable` | Phase 3, Termine im Kalender, Notizen und Feiertage, Stundenplan |
 | `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren, Einkauf für heute |
@@ -468,7 +468,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 - **Schwebende Elemente** (+, „Rückgängig“) nutzen `bottom-above-nav`, Hinweise zusätzlich `lg:left-60`.
 - **Scrollposition:** `useScrollPosition` (in `Shell`): neue Seiten starten oben, „Zurück“ an der alten Stelle, reine `?…`-Wechsel ändern nichts. Kein eigenes `scrollTo` beim Seitenwechsel.
 - **Kleine Einstellungen pro Gerät** über `loadPref`/`savePref`, nie für Daten.
-- **Gemeinsame Bausteine zuerst prüfen:** `components/ui` (u. a. `ChoiceDialog`, `OrderSheet`, `CollapsibleSection`, `Tabs`, `FabChoice`, `ChecklistEditor`, `ColorPicker` mit `PALETTE`).
+- **Gemeinsame Bausteine zuerst prüfen:** `components/ui` (u. a. `ChoiceDialog`, `OrderSheet`, `UndoToast`, `CollapsibleSection`, `Tabs`, `FabChoice`, `ChecklistEditor`, `ColorPicker` mit `PALETTE`).
 - **Benachrichtigungen:** Nach Änderungen an `src/notify` oder dort genutzter Logik `npm run build:notify` ausführen, committen und nach dem Release ins Daten-Repo kopieren.
 
 ### Später / optional

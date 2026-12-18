@@ -236,6 +236,51 @@ export function skippedStart(t: Task, occurrences: Occurrence[], today: string):
   return freeStart(nextAfterCompletion(t, start > today ? start : today), occurrenceMap(occurrences, t.id))
 }
 
+/** Stand vor dem Abhaken, für „Rückgängig“ */
+export interface DoneUndo {
+  task: Task
+  /** Termin bzw. Tag (Serien, Daueraufgaben); null = einmalige Aufgabe */
+  date: string | null
+  /** Occurrence vorher (evtl. gelöscht); null = gab es noch nicht */
+  occurrence: Occurrence | null
+  /** Beginn der Aufgabe nach dem Abhaken (ab Erledigung springt er weiter) */
+  startAfter: string | null
+}
+
+/**
+ * Abhaken zurücknehmen: genau der alte Stand, auch „Diesmal zuständig“ und Verschiebungen.
+ * Hat inzwischen jemand anderes den Termin geöffnet oder den Beginn geändert, bleibt das stehen.
+ */
+export function revertDone<T extends { tasks: Task[]; occurrences: Occurrence[] }>(
+  data: T,
+  undo: DoneUndo,
+  personId: string | null,
+): T {
+  const { task, date, occurrence, startAfter } = undo
+  if (!date) {
+    return {
+      ...data,
+      tasks: data.tasks.map((t) =>
+        t.id === task.id && t.status === 'done' ? touch(t, personId, { status: task.status, completedAt: task.completedAt }) : t,
+      ),
+    }
+  }
+  const id = occurrenceId(task.id, date)
+  if (!data.occurrences.some((o) => o.id === id && !o.deleted && o.status === 'done')) return data
+  return {
+    ...data,
+    occurrences: data.occurrences.map((o) =>
+      o.id === id ? (occurrence ? touch(occurrence, personId) : touch(o, personId, { deleted: true })) : o,
+    ),
+    tasks:
+      startAfter === task.startAt
+        ? data.tasks
+        : data.tasks.map((t) =>
+            t.id === task.id && t.startAt === startAfter ? touch(t, personId, { startAt: task.startAt }) : t,
+          ),
+  }
+}
+
 // ---------- Filter ----------
 
 export type TaskView = 'planned' | 'period' | 'inbox' | 'done'

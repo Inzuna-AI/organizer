@@ -1,5 +1,6 @@
 // Aufgaben: Daten lesen (Hooks) und ändern (Aktionen).
 import { useMemo } from 'react'
+import { create } from 'zustand'
 import type { DataFile, Occurrence, Task } from '@/types/data'
 import { berlinDateString, nowIso } from '@/lib/dates'
 import { tombstone, updateById } from '@/lib/records'
@@ -17,7 +18,7 @@ import {
 } from '@/lib/recurrence'
 import { isOngoing, isPeriodTask } from '@/lib/periods'
 import { currentPersonId, updateData, useAppStore } from '@/store'
-import { createTask, listInstances, skippedStart, toTaskInstance, upsertOccurrence, type TaskInput, type TaskInstance } from './utils'
+import { createTask, listInstances, revertDone, skippedStart, type DoneUndo, toTaskInstance, upsertOccurrence, type TaskInput, type TaskInstance } from './utils'
 
 /** Alle Aufgaben inkl. gelöschter (Filter entfernen gelöschte). */
 export function useAllTasks(): Task[] {
@@ -67,6 +68,27 @@ function dropExceptions(d: DataFile, taskId: string, me: string | null): Occurre
   )
 }
 
+/** Zuletzt abgehakte Aufgabe, solange der Hinweis „Rückgängig“ sichtbar ist (nur auf diesem Gerät) */
+export const useDoneUndo = create<{ undo: DoneUndo | null }>()(() => ({ undo: null }))
+
+/** Abhaken ausführen und den alten Stand für „Rückgängig“ merken; Wieder-Öffnen blendet den Hinweis aus. */
+function withUndo(taskId: string, date: string | null, done: boolean, run: () => void) {
+  const before = useAppStore.getState().data
+  const task = before && findTask(before, taskId)
+  run()
+  if (!done || !task) {
+    if (useDoneUndo.getState().undo?.task.id === taskId) useDoneUndo.setState({ undo: null })
+    return
+  }
+  const after = useAppStore.getState().data
+  // Nichts geändert (z. B. Nur-Lesen-Modus): auch nichts zurückzunehmen
+  if (!after || after === before) return
+  const occurrence = date ? before.occurrences.find((o) => o.id === occurrenceId(taskId, date)) : undefined
+  useDoneUndo.setState({
+    undo: { task, date, occurrence: occurrence ?? null, startAfter: findTask(after, taskId)?.startAt ?? null },
+  })
+}
+
 function findTask(d: DataFile, id: string): Task | undefined {
   return d.tasks.find((t) => t.id === id && !t.deleted)
 }
@@ -102,13 +124,24 @@ export const taskActions = {
   /** Einmalige Aufgabe abhaken bzw. wieder öffnen */
   setDone(id: string, done: boolean) {
     const me = currentPersonId()
-    updateData((d) => ({
-      ...d,
-      tasks: updateById(d.tasks, id, me, {
-        status: done ? 'done' : 'open',
-        completedAt: done ? nowIso() : null,
-      }),
-    }))
+    withUndo(id, null, done, () =>
+      updateData((d) => ({
+        ...d,
+        tasks: updateById(d.tasks, id, me, {
+          status: done ? 'done' : 'open',
+          completedAt: done ? nowIso() : null,
+        }),
+      })),
+    )
+  },
+
+  /** „Rückgängig“ nach dem Abhaken */
+  undoDone() {
+    const { undo } = useDoneUndo.getState()
+    if (!undo) return
+    const me = currentPersonId()
+    updateData((d) => revertDone(d, undo, me))
+    useDoneUndo.setState({ undo: null })
   },
 
   /** Abhaken für Listen: Serien-Termin oder einmalige Aufgabe */
@@ -125,7 +158,7 @@ export const taskActions = {
    */
   setInstanceDone(taskId: string, date: string, done: boolean) {
     const me = currentPersonId()
-    updateData((d) => {
+    const change = (d: DataFile): DataFile => {
       const task = findTask(d, taskId)
       if (!task || !(isSeries(task) || isOngoing(task))) return d
       const now = nowIso()
@@ -174,7 +207,8 @@ export const taskActions = {
             ? updateById<Task>(d.tasks, taskId, me, { startAt: `${date}${time}` })
             : d.tasks,
       }
-    })
+    }
+    withUndo(taskId, date, done, () => updateData(change))
   },
 
   /**

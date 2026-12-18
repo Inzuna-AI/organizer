@@ -9,7 +9,7 @@ import { useAppStore } from '@/store'
 import { SetupPage } from '@/features/setup'
 import { SettingsPage } from '@/features/settings'
 import { TodayPage } from '@/features/today'
-import { EditTaskPage, NewTaskPage, TasksPage } from '@/features/tasks'
+import { EditTaskPage, NewTaskPage, TasksPage, TaskUndo } from '@/features/tasks'
 import { EditEventPage, NewEventPage } from '@/features/events'
 // Kalender (FullCalendar) erst beim Öffnen laden, damit der Start schnell bleibt
 const CalendarPage = lazy(() => import('@/features/calendar').then((m) => ({ default: m.CalendarPage })))
@@ -163,6 +163,7 @@ function Shell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <TaskUndo />
       <BottomNav />
     </div>
   )

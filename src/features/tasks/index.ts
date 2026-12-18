@@ -1,5 +1,6 @@
 export { TasksPage, NewTaskPage, EditTaskPage } from './routes'
 export { useAllTasks, useOccurrences, useTask, useTaskInstances, taskActions } from './store'
+export { TaskUndo } from './components/TaskUndo'
 export { TaskItem } from './components/TaskItem'
 export { TaskSortChips, useTaskSort } from './components/TaskSort'
 export { todayBuckets, isInbox, instanceKey, toTaskInstance, type TaskInstance } from './utils'
