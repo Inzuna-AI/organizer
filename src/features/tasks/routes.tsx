@@ -22,6 +22,7 @@ import {
   filterTasks,
   groupByDay,
   groupByPeriod,
+  skippedStart,
   instanceKey,
   inView,
   matchesFilter,
@@ -261,7 +262,9 @@ export function EditTaskPage() {
     if (!task) return
     if (scope === 'one' && instDate) {
       const q = periodTask
-        ? 'Diesen Zeitraum auslassen? Die Serie bleibt bestehen, der nächste Zeitraum erscheint.'
+        ? fixed
+          ? 'Diesen Zeitraum auslassen? Die Serie bleibt bestehen, der nächste Zeitraum erscheint.'
+          : `Diesmal auslassen? Die Aufgabe ist dann ab ${formatDay(skippedStart(task, occurrences, today).slice(0, 10), today)} wieder offen.`
         : 'Diesen Termin löschen? Die Serie bleibt bestehen.'
       if (window.confirm(q)) {
         taskActions.skipInstance(task.id, instDate)
@@ -293,7 +296,7 @@ export function EditTaskPage() {
               <p className="text-xs text-slate-500">
                 ↻{' '}
                 {periodTask
-                  ? describePeriodRepeat(task.period!, periodInterval(task))
+                  ? describePeriodRepeat(task.period!, periodInterval(task), task.recurrenceMode)
                   : describeRule(task.recurrenceRule!, task.startAt!.slice(0, 10), task.recurrenceMode)}
               </p>
               {instRange ? (

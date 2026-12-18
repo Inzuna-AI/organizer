@@ -8,11 +8,29 @@
 // Ein Zeitraum ist so lang wie der Abstand der Serie („alle 2 Wochen“ = 2 Wochen Zeit).
 // Erledigte und ausgelassene Zeiträume stehen wie gewohnt in occurrences.
 //
+// Serien laufen normalerweise ab Erledigung (recurrenceMode 'after_completion', seit v2.2.0): startAt ist dann
+// der erste Tag des offenen Zeitraums (beliebiger Tag), Abhaken setzt ihn auf Erledigungstag + Abstand.
+// Nicht Erledigtes wird überfällig. 'calendar' = feste Kalenderzeiträume, Verpasstes verfällt.
+//
 // Wird von der App und von notify gleich verwendet.
 
-import type { Occurrence, Task } from '@/types/data'
-import { addDays, formatDay } from './dates'
-import { datesBetween, doneInstances, instanceAt, isSeries, parseRule, weekdayIndex, type Instance } from './recurrence'
+import type { Occurrence, RecurrenceMode, Task } from '@/types/data'
+import { addDays, berlinDateString, formatDay } from './dates'
+import {
+  addMonths,
+  assigneesFor,
+  datesBetween,
+  doneInstances,
+  freeStart,
+  instanceAt,
+  isSeries,
+  nextAfterCompletion,
+  nextOpen,
+  occurrenceMap,
+  parseRule,
+  weekdayIndex,
+  type Instance,
+} from './recurrence'
 
 /** Länge der Zeiträume in Monaten (Woche: siehe unten) */
 const UNIT_MONTHS = { month: 1, quarter: 3, half: 6, year: 12 } as const
@@ -66,15 +84,9 @@ export function periodStartOf(date: string, unit: PeriodUnit): string {
   return `${date.slice(0, 4)}-${pad(m - (m % UNIT_MONTHS[unit]) + 1)}-01`
 }
 
-/** Monatserster + n Monate */
-function addMonthStarts(start: string, n: number): string {
-  const total = Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7)) - 1 + n
-  return `${Math.floor(total / 12)}-${pad((total % 12) + 1)}-01`
-}
-
-/** Nächster Zeitraum gleicher Länge */
+/** Nächster Zeitraum gleicher Länge (start: beliebiger Tag, am Monatsende gekürzt) */
 export function nextPeriodStart(start: string, unit: PeriodUnit, n = 1): string {
-  return unit === 'week' ? addDays(start, 7 * n) : addMonthStarts(start, n * UNIT_MONTHS[unit])
+  return unit === 'week' ? addDays(start, 7 * n) : addMonths(start, n * UNIT_MONTHS[unit])
 }
 
 /** Abstand der Serie in Zeiträumen (alle n Wochen/Monate/Quartale …), einmalig = 1 */
@@ -112,9 +124,13 @@ const REPEAT_WORDS: Record<PeriodUnit, [string, string]> = {
   year: ['Jedes Jahr', 'Jahre'],
 }
 
-/** „Jede Woche“, „Alle 2 Monate“, „Jedes Quartal“, „Einmalig“ */
-export function describePeriodRepeat(unit: PeriodUnit, interval: number | null): string {
+/** „Jede Woche“, „Alle 2 Monate“, „Jedes Quartal“, „Einmalig“; ab Erledigung „1 Monat nach Erledigung“ */
+export function describePeriodRepeat(unit: PeriodUnit, interval: number | null, mode: RecurrenceMode = 'calendar'): string {
   if (!interval) return 'Einmalig'
+  if (mode === 'after_completion') {
+    const name = interval === 1 ? PERIOD_UNITS.find((u) => u.unit === unit)!.label : REPEAT_WORDS[unit][1]
+    return `${interval} ${name} nach Erledigung`
+  }
   const [one, many] = REPEAT_WORDS[unit]
   return interval === 1 ? one : `Alle ${interval} ${many}`
 }
@@ -132,14 +148,14 @@ function monthName(date: string, today: string): string {
 
 /**
  * Name eines Zeitraums: „Diese Woche“, „Nächste Woche“, „30.11.–06.12.“, „Dezember“, „Dezember–Januar 2027“,
- * „4. Quartal“, „1. Halbjahr 2027“, „2027“.
+ * „4. Quartal“, „1. Halbjahr 2027“, „2027“. Nicht am Kalender ausgerichtet: „15.02.–14.03.“.
  */
 export function periodLabel(range: { from: string; to: string }, unit: PeriodUnit, today: string): string {
   const { from, to } = range
-  if (unit !== 'week') {
+  if (unit !== 'week' && from.endsWith('-01')) {
     const year = from.slice(0, 4)
     const otherYear = year !== today.slice(0, 4) ? ` ${year}` : ''
-    const single = to === addDays(nextPeriodStart(from, unit), -1)
+    const single = from === periodStartOf(from, unit) && to === addDays(nextPeriodStart(from, unit), -1)
     const index = Math.floor((Number(from.slice(5, 7)) - 1) / UNIT_MONTHS[unit]) + 1
     if (single && unit === 'quarter') return `${index}. Quartal${otherYear}`
     if (single && unit === 'half') return `${index}. Halbjahr${otherYear}`
@@ -149,7 +165,7 @@ export function periodLabel(range: { from: string; to: string }, unit: PeriodUni
     return `${monthName(from, today)}–${monthName(last, today)}`
   }
   const thisWeek = periodStartOf(today, 'week')
-  if (to === addDays(from, 6)) {
+  if (unit === 'week' && to === addDays(from, 6)) {
     if (from === thisWeek) return 'Diese Woche'
     if (from === addDays(thisWeek, 7)) return 'Nächste Woche'
   }
@@ -166,10 +182,17 @@ export function untilLabel(to: string, today: string): string {
  * Zeiträume einer Serie für Listen: der laufende Zeitraum (offen oder erledigt). Ist er erledigt oder
  * ausgelassen, oder hat die Serie noch nicht begonnen, zusätzlich der nächste offene. Dazu alle erledigten.
  * Verpasste frühere Zeiträume verfallen still.
+ * Ab Erledigung: der eine offene Zeitraum (kommend, laufend oder überfällig) und alle erledigten.
  */
 export function periodInstances(t: PeriodTask, occurrences: Occurrence[], today: string): Instance[] {
   if (!isPeriodTask(t) || !isSeries(t)) return []
   const out = new Map<string, Instance>()
+  if (t.recurrenceMode === 'after_completion') {
+    const open = nextOpen(t, occurrences, today)
+    if (open) out.set(open.date, open)
+    for (const d of doneInstances(t, occurrences)) out.set(d.date, d)
+    return [...out.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  }
   const current = currentPeriod(t, occurrences, today)
   if (current) out.set(current.date, current)
   if (!current || current.status === 'done') {
@@ -183,6 +206,10 @@ export function periodInstances(t: PeriodTask, occurrences: Occurrence[], today:
 /** Laufender Zeitraum (enthält today); null, wenn keiner läuft oder er ausgelassen wurde */
 export function currentPeriod(t: PeriodTask, occurrences: Occurrence[], today: string): Instance | null {
   if (!isPeriodTask(t) || !isSeries(t)) return null
+  if (t.recurrenceMode === 'after_completion') {
+    const open = nextOpen(t, occurrences, today)
+    return open && open.date <= today && today <= periodRange(t, open.date).to ? open : null
+  }
   const n = periodInterval(t)
   const unit = t.period ?? 'week'
   const reach = unit === 'week' ? 7 * n : 31 * UNIT_MONTHS[unit] * n
@@ -200,11 +227,72 @@ function upcomingPeriod(t: PeriodTask, occurrences: Occurrence[], today: string)
   return null
 }
 
-/** Offener Zeitraum, um den es gerade geht (laufend, sonst der nächste); für „zuständig“-Nachrichten */
+/** Offener Zeitraum, um den es gerade geht (laufend, sonst der nächste; ab Erledigung auch überfällig) */
 export function openPeriod(t: PeriodTask, occurrences: Occurrence[], today: string): Instance | null {
+  if (t.recurrenceMode === 'after_completion') return isPeriodTask(t) ? nextOpen(t, occurrences, today) : null
   const current = currentPeriod(t, occurrences, today)
   if (current && current.status === 'open') return current
   return upcomingPeriod(t, occurrences, today)
+}
+
+// ---------- Umstellung auf „ab Erledigung“ ----------
+
+/**
+ * Erster Tag des offenen Zeitraums, wenn eine Kalender-Serie auf „ab Erledigung“ umgestellt wird:
+ * letzte Erledigung + Abstand; ein ausgelassener Zeitraum bleibt ausgelassen; noch nie erledigt = laufender Zeitraum.
+ */
+export function afterCompletionStart(t: PeriodTask, occurrences: Occurrence[], today: string): string {
+  const occs = occurrenceMap(occurrences, t.id)
+  const start = t.startAt!.slice(0, 10)
+  let next = ''
+  for (const o of occs.values()) {
+    let candidate = ''
+    if (o.status === 'done') {
+      const day = o.completedAt ? berlinDateString(new Date(o.completedAt)) : o.originalDate
+      candidate = nextAfterCompletion(t, day).slice(0, 10)
+    } else if (o.status === 'skipped') {
+      candidate = addDays(periodRange(t, o.originalDate).to, 1)
+    }
+    if (candidate > next) next = candidate
+  }
+  if (!next) next = currentPeriod(t, occurrences, today)?.date ?? start
+  return freeStart(next > start ? next : start, occs)
+}
+
+/**
+ * Bis v2.1.0 liefen alle Zeitraum-Serien nach Kalender ('fixed'). Beim Laden werden sie auf „ab Erledigung“ umgestellt
+ * (normalizeData, in App und notify gleich). Bewusst ohne neuen updatedAt: Gespeichert wird das mit der nächsten
+ * Änderung, und es löst keine Benachrichtigung aus. Bei „reihum“ bleibt dran, wer gerade dran war.
+ */
+export function convertPeriodSeries<T extends { tasks: Task[]; occurrences: Occurrence[] }>(data: T, today: string): T {
+  const old = data.tasks.filter((t) => !t.deleted && isPeriodTask(t) && isSeries(t) && t.recurrenceMode === 'fixed')
+  if (old.length === 0) return data
+  const converted = new Map<string, Task>()
+  const assigned = new Map<string, string>()
+  for (const t of old) {
+    const occs = occurrenceMap(data.occurrences, t.id)
+    let assigneeIds = t.assigneeIds
+    if (t.rotation && assigneeIds.length > 1) {
+      const done = [...occs.values()].filter((o) => o.status === 'done')
+      // Wer bisher zuständig war, im Verlauf festhalten (die Rotation zählt künftig Erledigungen)
+      for (const o of done) if (!o.assigneeId) assigned.set(o.id, assigneesFor(t, occs, o.originalDate)[0])
+      const person = openPeriod(t, data.occurrences, today)?.assigneeIds[0]
+      const n = assigneeIds.length
+      const at = person ? assigneeIds.indexOf(person) : -1
+      if (at >= 0) assigneeIds = assigneeIds.map((_, i) => assigneeIds[(at - (done.length % n) + i + n) % n])
+    }
+    converted.set(t.id, {
+      ...t,
+      startAt: afterCompletionStart(t, data.occurrences, today),
+      recurrenceMode: 'after_completion',
+      assigneeIds,
+    })
+  }
+  return {
+    ...data,
+    tasks: data.tasks.map((t) => converted.get(t.id) ?? t),
+    occurrences: data.occurrences.map((o) => (assigned.has(o.id) ? { ...o, assigneeId: assigned.get(o.id)! } : o)),
+  }
 }
 
 // ---------- Erinnerungen ----------
@@ -236,7 +324,7 @@ export function normalizePeriodReminders(codes: string[] | undefined): string[] 
 /**
  * Tag der Erinnerung in einem Zeitraum:
  * Start = erster Tag (beim Jahr der 2. Januar). Vor Ablauf: Woche = Freitag (noch 3 Tage),
- * Monat = noch 7 Tage, Quartal = noch 14 Tage, Halbjahr/Jahr = Anfang des letzten Monats.
+ * Monat = noch 7 Tage, Quartal = noch 14 Tage, Halbjahr/Jahr = ein Monat vor Ende.
  */
 export function periodReminderDate(
   range: { from: string; to: string },
@@ -252,7 +340,7 @@ export function periodReminderDate(
     case 'quarter':
       return addDays(range.to, -13)
     default:
-      return `${range.to.slice(0, 7)}-01`
+      return addMonths(addDays(range.to, 1), -1)
   }
 }
 

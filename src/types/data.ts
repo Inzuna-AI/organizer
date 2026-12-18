@@ -33,7 +33,12 @@ export interface Room extends BaseRecord {
 }
 
 export type Priority = 'low' | 'medium' | 'high'
-export type RecurrenceMode = 'fixed' | 'after_completion'
+/**
+ * Rhythmus einer Serie. Zeitraum-Aufgaben (`period`): 'after_completion' = neuer Zeitraum ab Erledigung (Standard),
+ * 'calendar' = feste Kalenderzeiträume (seit v2.2.0). Ein altes 'fixed' wird dort beim Laden umgestellt
+ * (`convertPeriodSeries` in lib/periods.ts). Aufgaben mit festem Tag: 'fixed' oder 'after_completion'.
+ */
+export type RecurrenceMode = 'fixed' | 'after_completion' | 'calendar'
 
 export interface ChecklistItem {
   id: string
@@ -64,7 +69,8 @@ export interface Task extends BaseRecord {
   reminderTimes?: string[]
   /**
    * Zeitraum statt festem Tag (seit v1.4.0, optional): „irgendwann in dieser Woche/diesem Monat/Quartal/Halbjahr/Jahr“.
-   * startAt ist dann der erste Tag des Zeitraums (Montag bzw. Monats-/Quartals-/Halbjahres-/Jahresanfang, ganztägig), siehe lib/periods.ts.
+   * startAt ist dann der erste Tag des Zeitraums (ganztägig): Montag bzw. Monats-/Quartals-/Halbjahres-/Jahresanfang,
+   * bei Serien „ab Erledigung“ ein beliebiger Tag. Siehe lib/periods.ts.
    */
   period?: 'week' | 'month' | 'quarter' | 'half' | 'year' | null
   /**

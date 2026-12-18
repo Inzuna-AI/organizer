@@ -164,7 +164,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
 ```
 
 - `priority`: `low` | `medium` | `high`
-- `recurrenceMode`: `fixed` = fester Rhythmus | `after_completion` = X Tage nach Erledigung
+- `recurrenceMode`: `fixed` = fester Rhythmus | `after_completion` = X Tage nach Erledigung | `calendar` (seit v2.2.0, nur Zeitraum-Aufgaben) = feste Kalenderzeiträume. Zeitraum-Serien mit altem `fixed` stellt `normalizeData` beim Laden auf `after_completion` um (`convertPeriodSeries`), kein Schema-Wechsel
 - Aufgaben ohne `startAt` liegen in der **Inbox**.
 - `events` (Termine, ab `schemaVersion` 2): `startAt` mit Uhrzeit oder ganztägig `JJJJ-MM-TT`. `endAt` mit Uhrzeit (auch an einem späteren Tag) bzw. bei ganztägigen der letzte Tag inklusive; `null` = 60 Minuten bzw. ein Tag. `personIds` leer oder alle Personen = „Familie“. Ausnahmen einer Serie stehen direkt im Termin (`exceptions`, Schlüssel = ursprüngliches Datum), nicht in `occurrences`.
 - `devices[].notify.newEvent`: Nachricht bei neuem oder geändertem Termin, bei dem die Person dabei ist.
@@ -184,7 +184,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
 - `tasks[].shopping` (optional, seit v2.1.0): `true` = Zeitraum- oder Daueraufgabe ist ein Einkauf. Beim Vornehmen für heute werden Einkaufslisten gewählt und stehen in `plannedFor.listIds` (gelten also nur an diesem Tag). Fehlt = nein (nie `false` speichern).
 - `persons[].child` (optional, seit v1.16.0): `true` = Kind ohne eigenes Gerät. Seine Aufgaben/Termine zählen bei allen als „meine“ (App: `mineOnly`, Termine `involves(…, shared)`; notify: `relevant`/`involves` mit `sharedPersonIds`). Fehlt = normale Person.
 - `shoppingItems[].later` (optional, seit v1.7.0): `true` = liegt unter „Nächster Einkauf“. Fehlt/`false` = aktuelle Liste.
-- `tasks[].period` (optional, seit v1.4.0): `week` | `month` | `quarter` | `half` | `year` = Aufgabe mit Zeitraum statt festem Tag. `startAt` ist dann der erste Tag des Zeitraums (ganztägig), eine Serie hat `FREQ=WEEKLY;BYDAY=MO` bzw. `FREQ=MONTHLY;INTERVAL=<Monate>`. Fehlt/`null` = fester Tag.
+- `tasks[].period` (optional, seit v1.4.0): `week` | `month` | `quarter` | `half` | `year` = Aufgabe mit Zeitraum statt festem Tag. `startAt` ist dann der erste Tag des Zeitraums (ganztägig; bei Serien ab Erledigung ein beliebiger Tag), eine Serie hat `FREQ=WEEKLY;BYDAY=MO` bzw. `FREQ=MONTHLY;INTERVAL=<Monate>`. Fehlt/`null` = fester Tag.
 - `devices[].notify.dueReminder`: Erinnerungen auf diesem Gerät an/aus. `dueReminderMinutesBefore` wird seit v1.3.0 nicht mehr verwendet. `quietHours` kann `null` sein (keine Ruhezeiten).
 - `devices[].testRequestedAt` (optional): Ändert sich der Wert, schickt `notify-on-change` eine Testbenachrichtigung an dieses Gerät.
 - Bei einer Änderung von `schemaVersion` wird beim Laden automatisch migriert (`src/lib/migrations.ts`).
@@ -364,7 +364,7 @@ organizer/
 │   │   ├── slots.ts               # Aufgaben-Termine (slotsBetween, overdueSlots) und badgeCount, für notify und App-Badge
 │   │   ├── persons.ts             # sharedPersonIds, concernsMe (Kinder ohne Gerät)
 │   │   ├── freezer.ts             # Tiefkühlfach: Wiedervorlage (App und notify)
-│   │   ├── periods.ts             # Zeitraum-Aufgaben: Woche bis Jahr, laufender/nächster Zeitraum (+ periods.test.ts)
+│   │   ├── periods.ts             # Zeitraum-Aufgaben: Woche bis Jahr, laufender/nächster Zeitraum, ab Erledigung (+ periods.test.ts)
 │   │   ├── trips.ts               # Einkauf für heute: gewählte Einkaufslisten (+ trips.test.ts)
 │   │   ├── migrations.ts          # schemaVersion-Migrationen
 │   │   ├── storage.ts             # localStorage: Token, Gerät, Cache
@@ -451,7 +451,7 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 | Bereich (`src/features/…`) | Abschnitte in UMSETZUNG.md |
 |---|---|
 | `setup`, `settings`, Sync, Suche, Dark Mode, Backup | Phase 1, Phase 5 |
-| `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Einkauf für heute, Sortierung und Kinder |
+| `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum ab Erledigung, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Einkauf für heute, Sortierung und Kinder |
 | `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen, PC-Ansicht (Kacheln) |
 | `calendar`, `events`, `timetable` | Phase 3, Termine im Kalender, Notizen und Feiertage, Stundenplan |
 | `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren, Einkauf für heute |

@@ -11,6 +11,7 @@ import {
   groupByPeriod,
   isOverdue,
   periodChoices,
+  skippedStart,
   sortTasks,
   taskDate,
   taskTime,
@@ -268,7 +269,7 @@ describe('Daueraufgaben', () => {
   it('stehen ganz oben im Zeitraum, nicht in Inbox, Geplant oder Heute', () => {
     const all = listInstances([week, past, inbox, keller], [], TODAY)
     const groups = groupByPeriod(filterTasks(all, { ...f, view: 'period' }), TODAY)
-    expect(groups.map((g) => g.label)).toEqual(['Dauerhaft', 'Überfällig', 'Diese Woche'])
+    expect(groups.map((g) => g.label)).toEqual(['Dauerhaft', 'Überfällig', 'Jetzt aktiv'])
     expect(titles(filterTasks(all, { ...f, view: 'inbox' }))).toEqual(['Idee'])
     expect(titles(filterTasks(all, { ...f, view: 'planned' }))).toEqual([])
     const b = todayBuckets(all, TODAY, f, sameDay)
@@ -346,12 +347,35 @@ describe('Aufgaben mit Zeitraum', () => {
 
   it('Gruppen: überfällig, laufend, kommend', () => {
     const groups = groupByPeriod(all.filter((t) => t.period), TODAY)
-    expect(groups.map((g) => [g.label, g.tasks.map((t) => t.title).sort()])).toEqual([
+    expect(groups.map((g) => [g.label, g.tasks.map((t) => t.title)])).toEqual([
       ['Überfällig', ['Altpapier']],
-      ['Diese Woche', ['Bad', 'Fenster']],
-      ['November', ['Keller']],
-      ['Dezember · ab Di, 01.12.', ['Garage']],
+      ['Jetzt aktiv', ['Bad', 'Fenster', 'Keller']],
+      ['Kommt später', ['Garage']],
     ])
+  })
+
+  it('ab Erledigung: kommend nur unter Aufgaben, aktiv auch in Heute, danach überfällig', () => {
+    const t = task({
+      id: 'ab',
+      title: 'Bad',
+      startAt: '2027-02-15',
+      allDay: true,
+      period: 'month',
+      recurrenceRule: 'FREQ=MONTHLY',
+      recurrenceMode: 'after_completion',
+    })
+    const at = (day: string) => {
+      const list = listInstances([t], [], day)
+      const b = todayBuckets(list, day, { mineOnly: false, meId: null }, sameDay)
+      return [groupByPeriod(list, day)[0].label, b.period.length, b.overdue.length]
+    }
+    expect(at('2027-02-14')).toEqual(['Kommt später', 0, 0])
+    expect(at('2027-02-15')).toEqual(['Jetzt aktiv', 1, 0])
+    expect(at('2027-03-14')).toEqual(['Jetzt aktiv', 1, 0])
+    expect(at('2027-03-15')).toEqual(['Überfällig', 0, 1])
+    // Auslassen: ab heute bzw. ab dem Beginn einen Monat weiter
+    expect(skippedStart(t, [], '2027-01-20')).toBe('2027-03-15')
+    expect(skippedStart(t, [], '2027-02-20')).toBe('2027-03-20')
   })
 
   it('Heute: eigener Abschnitt, nicht bei „heute“ oder „morgen“', () => {

@@ -178,7 +178,7 @@ export function TaskItem({ task, showDate = false }: Props) {
               {task.recurrenceRule && (
                 <span title="Wiederkehrend">
                   <span aria-label="Wiederkehrend">↻</span>
-                  {period ? ` ${describePeriodRepeat(task.period ?? 'week', periodInterval(task))}` : ''}
+                  {period ? ` ${describePeriodRepeat(task.period ?? 'week', periodInterval(task), task.recurrenceMode)}` : ''}
                   {task.moved ? ' verschoben' : ''}
                 </span>
               )}

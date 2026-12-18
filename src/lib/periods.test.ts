@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Occurrence, Task } from '@/types/data'
 import {
+  activePeriod,
+  convertPeriodSeries,
   currentPeriod,
   daysLeft,
   normalizePeriodReminders,
@@ -15,7 +17,7 @@ import {
   periodStartOf,
   untilLabel,
 } from './periods'
-import { buildRule, defaultSpec } from './recurrence'
+import { buildRule, defaultSpec, freeStart, instanceAt, nextAfterCompletion, occurrenceMap } from './recurrence'
 
 // 2026-11-19 ist ein Donnerstag
 const TODAY = '2026-11-19'
@@ -186,5 +188,88 @@ describe('Erinnerungen bei Zeiträumen', () => {
     expect(normalizePeriodReminders(['end@09:00', '0@09:00', 'start@09:00'])).toEqual(['start@09:00', 'end@09:00'])
     expect(normalizePeriodReminders([])).toBeUndefined()
     expect(daysLeft('2026-11-24', '2026-11-30')).toBe(7)
+  })
+})
+
+describe('Ab Erledigung', () => {
+  const bad = (o: Partial<Task> = {}) =>
+    task({ period: 'month', startAt: '2027-02-15', recurrenceRule: 'FREQ=MONTHLY', recurrenceMode: 'after_completion', ...o })
+
+  it('erledigt am 15.01.: wieder offen vom 15.02. bis 14.03.', () => {
+    expect(nextAfterCompletion(bad(), '2027-01-15')).toBe('2027-02-15')
+    expect(periodRange(bad(), '2027-02-15')).toEqual({ from: '2027-02-15', to: '2027-03-14' })
+    expect(periodRange(bad(), '2027-01-31').to).toBe('2027-02-27')
+    expect(periodLabel({ from: '2027-02-15', to: '2027-03-14' }, 'month', '2027-02-20')).toBe('15.02.–14.03.')
+    // Drei Monate ab Februar sind kein Kalenderquartal
+    expect(periodLabel({ from: '2027-02-01', to: '2027-04-30' }, 'quarter', '2027-02-20')).toBe('Februar–April')
+    expect(describePeriodRepeat('month', 1, 'after_completion')).toBe('1 Monat nach Erledigung')
+    expect(describePeriodRepeat('week', 2, 'after_completion')).toBe('2 Wochen nach Erledigung')
+  })
+
+  it('kommend, laufend, überfällig: immer genau ein offener Zeitraum', () => {
+    for (const day of ['2027-01-20', '2027-02-15', '2027-03-14', '2027-06-01']) {
+      expect(periodInstances(bad(), [], day).map((i) => [i.date, i.status])).toEqual([['2027-02-15', 'open']])
+      expect(openPeriod(bad(), [], day)?.date).toBe('2027-02-15')
+    }
+    expect(currentPeriod(bad(), [], '2027-02-14')).toBeNull()
+    expect(activePeriod(bad(), [], '2027-03-14')?.to).toBe('2027-03-14')
+    expect(activePeriod(bad(), [], '2027-03-15')).toBeNull()
+  })
+
+  it('vorzeitig erledigt: kein doppelter Tag, Rotation wechselt trotzdem', () => {
+    const occs = [occ('2027-02-15', 'done')]
+    expect(freeStart('2027-02-15', occurrenceMap(occs, 't'))).toBe('2027-02-16')
+    const t = bad({ startAt: '2027-02-01', rotation: true, assigneeIds: ['a', 'b'] })
+    expect(instanceAt(t, occs, '2027-02-01')?.assigneeIds).toEqual(['b'])
+  })
+
+  it('Erinnerung vor Ablauf bei Halbjahr/Jahr: einen Monat vorher', () => {
+    expect(periodReminderDate({ from: '2027-02-15', to: '2028-02-14' }, 'year', 'end')).toBe('2028-01-15')
+  })
+})
+
+describe('Umstellung alter Serien auf „ab Erledigung“', () => {
+  const monthly = (o: Partial<Task> = {}) =>
+    task({ period: 'month', startAt: '2026-09-01', recurrenceRule: 'FREQ=MONTHLY', ...o })
+  const run = (t: Task, occurrences: Occurrence[] = []) => convertPeriodSeries({ tasks: [t], occurrences }, TODAY)
+
+  it('nie erledigt = laufender Zeitraum, sonst letzte Erledigung + Abstand', () => {
+    expect(run(monthly()).tasks[0]).toMatchObject({ startAt: '2026-11-01', recurrenceMode: 'after_completion' })
+    // completedAt = 18.11.
+    expect(run(monthly(), [occ('2026-11-01', 'done')]).tasks[0].startAt).toBe('2026-12-18')
+    expect(run(monthly(), [occ('2026-11-01', 'skipped')]).tasks[0].startAt).toBe('2026-12-01')
+    expect(run(monthly({ startAt: '2027-03-01' })).tasks[0].startAt).toBe('2027-03-01')
+  })
+
+  it('lässt alles andere in Ruhe und läuft nur einmal', () => {
+    for (const t of [
+      monthly({ recurrenceMode: 'calendar' }),
+      monthly({ recurrenceMode: 'after_completion' }),
+      monthly({ deleted: true }),
+      monthly({ recurrenceRule: null }),
+      monthly({ period: null }),
+    ]) {
+      const d = { tasks: [t], occurrences: [] }
+      expect(convertPeriodSeries(d, TODAY)).toBe(d)
+    }
+    const once = run(monthly(), [occ('2026-11-01', 'done')])
+    expect(convertPeriodSeries(once, '2027-05-01')).toBe(once)
+    expect(once.tasks[0].updatedAt).toBe(base.updatedAt)
+  })
+
+  it('reihum: es bleibt dran, wer dran war, auch im Verlauf', () => {
+    // Sep a, Okt b, Nov c, Dez a
+    const t = monthly({ rotation: true, assigneeIds: ['a', 'b', 'c'] })
+    for (const occs of [[], [occ('2026-11-01', 'done')], [occ('2026-09-01', 'done'), occ('2026-11-01', 'done')]]) {
+      const out = run(t, occs)
+      expect(openPeriod(out.tasks[0], out.occurrences, TODAY)?.assigneeIds).toEqual(
+        openPeriod(t, occs, TODAY)?.assigneeIds,
+      )
+      for (const o of out.occurrences) {
+        expect(instanceAt(out.tasks[0], out.occurrences, o.originalDate)?.assigneeIds).toEqual(
+          instanceAt(t, occs, o.originalDate)?.assigneeIds,
+        )
+      }
+    }
   })
 })

@@ -5,6 +5,7 @@ import { berlinDateString, nowIso } from '@/lib/dates'
 import { tombstone, updateById } from '@/lib/records'
 import {
   assigneesFor,
+  freeStart,
   instanceAt,
   isFixedSeries,
   isSeries,
@@ -14,9 +15,9 @@ import {
   shiftedSeriesStart,
   shiftRule,
 } from '@/lib/recurrence'
-import { isOngoing } from '@/lib/periods'
+import { isOngoing, isPeriodTask } from '@/lib/periods'
 import { currentPersonId, updateData, useAppStore } from '@/store'
-import { createTask, listInstances, toTaskInstance, upsertOccurrence, type TaskInput, type TaskInstance } from './utils'
+import { createTask, listInstances, skippedStart, toTaskInstance, upsertOccurrence, type TaskInput, type TaskInstance } from './utils'
 
 /** Alle Aufgaben inkl. gelöschter (Filter entfernen gelöschte). */
 export function useAllTasks(): Task[] {
@@ -85,10 +86,14 @@ export const taskActions = {
       if (!old) return d
       const next = { ...old, ...input }
       if (!next.startAt) next.recurrenceRule = null
+      // Ab Erledigung: kein Beginn an einem Tag, der schon als erledigt gespeichert ist
+      if (isPeriodTask(next) && isSeries(next) && next.recurrenceMode === 'after_completion') {
+        next.startAt = freeStart(next.startAt!, occurrenceMap(d.occurrences, id))
+      }
       const reshaped = isSeries(old) && seriesShape(old) !== seriesShape(next)
       return {
         ...d,
-        tasks: updateById<Task>(d.tasks, id, me, { ...input, recurrenceRule: next.recurrenceRule }),
+        tasks: updateById<Task>(d.tasks, id, me, { ...input, startAt: next.startAt, recurrenceRule: next.recurrenceRule }),
         occurrences: reshaped ? dropExceptions(d, id, me) : d.occurrences,
       }
     })
@@ -140,24 +145,25 @@ export const taskActions = {
       const occs = occurrenceMap(d.occurrences, taskId)
       if (done) {
         const assignee = assigneesFor(task, occs, date)
+        const occurrences = upsertOccurrence(d.occurrences, taskId, date, me, {
+          status: 'done',
+          completedAt: now,
+          completedBy: me,
+          // Wer zuständig war, bleibt im Verlauf (und zählt für die Rotation)
+          assigneeId: assignee.length === 1 ? assignee[0] : null,
+        })
         return {
           ...d,
-          occurrences: upsertOccurrence(d.occurrences, taskId, date, me, {
-            status: 'done',
-            completedAt: now,
-            completedBy: me,
-            // Wer zuständig war, bleibt im Verlauf (und zählt für die Rotation)
-            assigneeId: assignee.length === 1 ? assignee[0] : null,
-          }),
+          occurrences,
           tasks: updateById<Task>(d.tasks, taskId, me, {
-            startAt: nextAfterCompletion(task, berlinDateString()),
+            startAt: freeStart(nextAfterCompletion(task, berlinDateString()), occurrenceMap(occurrences, taskId)),
           }),
         }
       }
       // Wieder öffnen: war es der letzte erledigte, wird er wieder der aktuelle Termin
       const latest = [...occs.values()]
         .filter((o) => o.status === 'done')
-        .sort((a, b) => (a.originalDate < b.originalDate ? 1 : -1))[0]
+        .sort((a, b) => (b.completedAt ?? b.originalDate).localeCompare(a.completedAt ?? a.originalDate))[0]
       const id = occurrenceId(taskId, date)
       const time = !task.allDay && task.startAt!.length >= 16 ? task.startAt!.slice(10) : ''
       return {
@@ -190,13 +196,17 @@ export const taskActions = {
     })
   },
 
-  /** Einen Termin der Serie auslassen */
+  /** Einen Termin der Serie auslassen. after_completion: weiter geht es einen Abstand später (ab heute bzw. ab dem Beginn). */
   skipInstance(taskId: string, date: string) {
     const me = currentPersonId()
-    updateData((d) => ({
-      ...d,
-      occurrences: upsertOccurrence(d.occurrences, taskId, date, me, { status: 'skipped' }),
-    }))
+    updateData((d) => {
+      const task = findTask(d, taskId)
+      if (!task) return d
+      const occurrences = upsertOccurrence(d.occurrences, taskId, date, me, { status: 'skipped' })
+      if (isFixedSeries(task)) return { ...d, occurrences }
+      const startAt = skippedStart(task, d.occurrences, berlinDateString())
+      return { ...d, occurrences, tasks: updateById<Task>(d.tasks, taskId, me, { startAt }) }
+    })
   },
 
   /**

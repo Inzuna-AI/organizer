@@ -3283,18 +3283,6 @@ var COLLECTIONS = [
   "devices"
 ];
 
-// src/lib/merge.ts
-function normalizeData(raw) {
-  const out = { ...raw, schemaVersion: raw.schemaVersion ?? 1 };
-  for (const key of COLLECTIONS) {
-    if (!Array.isArray(out[key])) out[key] = [];
-  }
-  return out;
-}
-function serializeData(data) {
-  return JSON.stringify(data, null, 2) + "\n";
-}
-
 // src/lib/dates.ts
 var TIME_ZONE = "Europe/Berlin";
 var dateFmt = new Intl.DateTimeFormat("de-DE", {
@@ -3344,14 +3332,6 @@ function berlinDateString(d = /* @__PURE__ */ new Date()) {
   }).formatToParts(d);
   const get = (t) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-// src/lib/persons.ts
-function sharedPersonIds(persons) {
-  return (persons ?? []).filter((p) => !p.deleted && p.child).map((p) => p.id);
-}
-function concernsMe(ids, meId, shared = []) {
-  return !!meId && ids.includes(meId) || ids.some((id) => shared.includes(id));
 }
 
 // src/lib/recurrence.ts
@@ -3485,7 +3465,8 @@ function assigneesFor(t, occs, date, index) {
   const n = t.assigneeIds.length;
   let i;
   if (t.recurrenceMode === "after_completion") {
-    i = [...occs.values()].filter((o) => o.status === "done" && o.originalDate < date).length;
+    const isDone = occ?.status === "done";
+    i = [...occs.values()].filter((o) => o.status === "done" && (!isDone || o.originalDate < date)).length;
   } else {
     i = index ?? instanceIndex(t, date);
   }
@@ -3609,10 +3590,237 @@ function overdueInstance(t, occurrences, today) {
   const latest = sortInstances(candidates).at(-1);
   return latest && latest.status === "open" ? latest : null;
 }
+function nextAfterCompletion(t, completedDate) {
+  const spec = parseRule(t.recurrenceRule ?? "FREQ=DAILY", completedDate);
+  const n = spec.interval;
+  let date;
+  switch (spec.freq) {
+    case "weekly":
+      date = shiftDate(completedDate, 7 * n);
+      break;
+    case "monthly":
+      date = addMonths(completedDate, n);
+      break;
+    case "yearly":
+      date = addMonths(completedDate, 12 * n);
+      break;
+    default:
+      date = shiftDate(completedDate, n);
+  }
+  return withTime(date, timeOf(t.startAt, t.allDay));
+}
+function freeStart(startAt, occs) {
+  let date = startAt.slice(0, 10);
+  while (occs.get(date)?.status === "done") date = shiftDate(date, 1);
+  return `${date}${startAt.slice(10)}`;
+}
+
+// src/lib/periods.ts
+var UNIT_MONTHS = { month: 1, quarter: 3, half: 6, year: 12 };
+var MONTHS = [
+  "Januar",
+  "Februar",
+  "M\xE4rz",
+  "April",
+  "Mai",
+  "Juni",
+  "Juli",
+  "August",
+  "September",
+  "Oktober",
+  "November",
+  "Dezember"
+];
+var pad2 = (n) => String(n).padStart(2, "0");
+function isPeriodTask(t) {
+  return !!t.period && !!t.startAt;
+}
+function isOngoing(t) {
+  return !!t.ongoing && !t.startAt;
+}
+function periodStartOf(date, unit) {
+  if (unit === "week") return addDays(date.slice(0, 10), -weekdayIndex(date));
+  const m = Number(date.slice(5, 7)) - 1;
+  return `${date.slice(0, 4)}-${pad2(m - m % UNIT_MONTHS[unit] + 1)}-01`;
+}
+function nextPeriodStart(start, unit, n = 1) {
+  return unit === "week" ? addDays(start, 7 * n) : addMonths(start, n * UNIT_MONTHS[unit]);
+}
+function periodInterval(t) {
+  if (!t.recurrenceRule || !t.startAt) return 1;
+  const n = parseRule(t.recurrenceRule, t.startAt.slice(0, 10)).interval;
+  const unit = t.period ?? "week";
+  return unit === "week" ? n : Math.max(1, Math.round(n / UNIT_MONTHS[unit]));
+}
+function periodRange(t, start) {
+  const unit = t.period ?? "week";
+  return { from: start, to: addDays(nextPeriodStart(start, unit, periodInterval(t)), -1) };
+}
+function shortDate(date, today) {
+  const s = `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+  return date.slice(0, 4) === today.slice(0, 4) ? s : `${s}${date.slice(0, 4)}`;
+}
+function monthName(date, today) {
+  const name = MONTHS[Number(date.slice(5, 7)) - 1];
+  return date.slice(0, 4) === today.slice(0, 4) ? name : `${name} ${date.slice(0, 4)}`;
+}
+function periodLabel(range, unit, today) {
+  const { from, to } = range;
+  if (unit !== "week" && from.endsWith("-01")) {
+    const year = from.slice(0, 4);
+    const otherYear = year !== today.slice(0, 4) ? ` ${year}` : "";
+    const single2 = from === periodStartOf(from, unit) && to === addDays(nextPeriodStart(from, unit), -1);
+    const index = Math.floor((Number(from.slice(5, 7)) - 1) / UNIT_MONTHS[unit]) + 1;
+    if (single2 && unit === "quarter") return `${index}. Quartal${otherYear}`;
+    if (single2 && unit === "half") return `${index}. Halbjahr${otherYear}`;
+    if (single2 && unit === "year") return year;
+    const last = `${to.slice(0, 7)}-01`;
+    if (last === from) return monthName(from, today);
+    return `${monthName(from, today)}\u2013${monthName(last, today)}`;
+  }
+  const thisWeek = periodStartOf(today, "week");
+  if (unit === "week" && to === addDays(from, 6)) {
+    if (from === thisWeek) return "Diese Woche";
+    if (from === addDays(thisWeek, 7)) return "N\xE4chste Woche";
+  }
+  return `${shortDate(from, today)}\u2013${shortDate(to, today)}`;
+}
+function untilLabel(to, today) {
+  const d = formatDay(to, today);
+  return `bis ${d === "Heute" || d === "Morgen" ? d.toLowerCase() : d}`;
+}
+function currentPeriod(t, occurrences, today) {
+  if (!isPeriodTask(t) || !isSeries(t)) return null;
+  if (t.recurrenceMode === "after_completion") {
+    const open = nextOpen(t, occurrences, today);
+    return open && open.date <= today && today <= periodRange(t, open.date).to ? open : null;
+  }
+  const n = periodInterval(t);
+  const unit = t.period ?? "week";
+  const reach = unit === "week" ? 7 * n : 31 * UNIT_MONTHS[unit] * n;
+  const start = datesBetween(t, addDays(today, -reach), today).at(-1);
+  if (!start || periodRange(t, start).to < today) return null;
+  return instanceAt(t, occurrences, start);
+}
+function upcomingPeriod(t, occurrences, today) {
+  for (const date of datesBetween(t, addDays(today, 1), addDays(today, 10 * 366), 10)) {
+    const inst = instanceAt(t, occurrences, date);
+    if (inst && inst.status === "open") return inst;
+  }
+  return null;
+}
+function openPeriod(t, occurrences, today) {
+  if (t.recurrenceMode === "after_completion") return isPeriodTask(t) ? nextOpen(t, occurrences, today) : null;
+  const current = currentPeriod(t, occurrences, today);
+  if (current && current.status === "open") return current;
+  return upcomingPeriod(t, occurrences, today);
+}
+function afterCompletionStart(t, occurrences, today) {
+  const occs = occurrenceMap(occurrences, t.id);
+  const start = t.startAt.slice(0, 10);
+  let next = "";
+  for (const o of occs.values()) {
+    let candidate = "";
+    if (o.status === "done") {
+      const day = o.completedAt ? berlinDateString(new Date(o.completedAt)) : o.originalDate;
+      candidate = nextAfterCompletion(t, day).slice(0, 10);
+    } else if (o.status === "skipped") {
+      candidate = addDays(periodRange(t, o.originalDate).to, 1);
+    }
+    if (candidate > next) next = candidate;
+  }
+  if (!next) next = currentPeriod(t, occurrences, today)?.date ?? start;
+  return freeStart(next > start ? next : start, occs);
+}
+function convertPeriodSeries(data, today) {
+  const old = data.tasks.filter((t) => !t.deleted && isPeriodTask(t) && isSeries(t) && t.recurrenceMode === "fixed");
+  if (old.length === 0) return data;
+  const converted = /* @__PURE__ */ new Map();
+  const assigned = /* @__PURE__ */ new Map();
+  for (const t of old) {
+    const occs = occurrenceMap(data.occurrences, t.id);
+    let assigneeIds = t.assigneeIds;
+    if (t.rotation && assigneeIds.length > 1) {
+      const done = [...occs.values()].filter((o) => o.status === "done");
+      for (const o of done) if (!o.assigneeId) assigned.set(o.id, assigneesFor(t, occs, o.originalDate)[0]);
+      const person = openPeriod(t, data.occurrences, today)?.assigneeIds[0];
+      const n = assigneeIds.length;
+      const at = person ? assigneeIds.indexOf(person) : -1;
+      if (at >= 0) assigneeIds = assigneeIds.map((_, i) => assigneeIds[(at - done.length % n + i + n) % n]);
+    }
+    converted.set(t.id, {
+      ...t,
+      startAt: afterCompletionStart(t, data.occurrences, today),
+      recurrenceMode: "after_completion",
+      assigneeIds
+    });
+  }
+  return {
+    ...data,
+    tasks: data.tasks.map((t) => converted.get(t.id) ?? t),
+    occurrences: data.occurrences.map((o) => assigned.has(o.id) ? { ...o, assigneeId: assigned.get(o.id) } : o)
+  };
+}
+var PERIOD_REMINDERS = [
+  { code: "start@09:00", label: "Zum Start, 9 Uhr" },
+  { code: "end@09:00", label: "Kurz vor Ablauf, 9 Uhr" }
+];
+var DEFAULT_PERIOD_REMINDERS = PERIOD_REMINDERS.map((r) => r.code);
+function parsePeriodReminder(code) {
+  const m = /^(start|end)@([01]\d|2[0-3]):([0-5]\d)$/.exec(code);
+  return m ? { which: m[1], time: `${m[2]}:${m[3]}` } : null;
+}
+function periodReminderDate(range, unit, which) {
+  if (which === "start") return unit === "year" && range.from.endsWith("-01-01") ? addDays(range.from, 1) : range.from;
+  switch (unit) {
+    case "week":
+      return addDays(range.to, -2);
+    case "month":
+      return addDays(range.to, -6);
+    case "quarter":
+      return addDays(range.to, -13);
+    default:
+      return addMonths(addDays(range.to, 1), -1);
+  }
+}
+function daysLeft(date, to) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 864e5) + 1;
+}
+function activePeriod(t, occurrences, today) {
+  if (!isPeriodTask(t)) return null;
+  if (isSeries(t)) {
+    const cur = currentPeriod(t, occurrences, today);
+    if (!cur || cur.status !== "open") return null;
+    return { ...periodRange(t, cur.date), assigneeIds: cur.assigneeIds };
+  }
+  if (t.status === "done") return null;
+  const range = periodRange(t, t.startAt.slice(0, 10));
+  return range.from <= today && today <= range.to ? { ...range, assigneeIds: t.assigneeIds } : null;
+}
+
+// src/lib/merge.ts
+function normalizeData(raw, today = berlinDateString()) {
+  const out = { ...raw, schemaVersion: raw.schemaVersion ?? 1 };
+  for (const key of COLLECTIONS) {
+    if (!Array.isArray(out[key])) out[key] = [];
+  }
+  return convertPeriodSeries(out, today);
+}
+function serializeData(data) {
+  return JSON.stringify(data, null, 2) + "\n";
+}
+
+// src/lib/persons.ts
+function sharedPersonIds(persons) {
+  return (persons ?? []).filter((p) => !p.deleted && p.child).map((p) => p.id);
+}
+function concernsMe(ids, meId, shared = []) {
+  return !!meId && ids.includes(meId) || ids.some((id) => shared.includes(id));
+}
 
 // src/lib/events.ts
 var DEFAULT_EVENT_MIN = 60;
-var pad2 = (n) => String(n).padStart(2, "0");
+var pad3 = (n) => String(n).padStart(2, "0");
 function toUtc(s) {
   const [date, time = "00:00"] = s.split("T");
   const [y, m, d] = date.split("-").map(Number);
@@ -3621,8 +3829,8 @@ function toUtc(s) {
 }
 function fromUtc(ms, withTime2) {
   const d = new Date(ms);
-  const date = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
-  return withTime2 ? `${date}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}` : date;
+  const date = `${d.getUTCFullYear()}-${pad3(d.getUTCMonth() + 1)}-${pad3(d.getUTCDate())}`;
+  return withTime2 ? `${date}T${pad3(d.getUTCHours())}:${pad3(d.getUTCMinutes())}` : date;
 }
 function addMinutesTo(startAt, minutes) {
   return fromUtc(toUtc(startAt) + minutes * 6e4, true);
@@ -3716,142 +3924,6 @@ function compareInstances(a, b) {
 }
 function involves(e, personId, shared = []) {
   return e.personIds.length === 0 || concernsMe(e.personIds, personId, shared);
-}
-
-// src/lib/periods.ts
-var UNIT_MONTHS = { month: 1, quarter: 3, half: 6, year: 12 };
-var MONTHS = [
-  "Januar",
-  "Februar",
-  "M\xE4rz",
-  "April",
-  "Mai",
-  "Juni",
-  "Juli",
-  "August",
-  "September",
-  "Oktober",
-  "November",
-  "Dezember"
-];
-var pad3 = (n) => String(n).padStart(2, "0");
-function isPeriodTask(t) {
-  return !!t.period && !!t.startAt;
-}
-function isOngoing(t) {
-  return !!t.ongoing && !t.startAt;
-}
-function periodStartOf(date, unit) {
-  if (unit === "week") return addDays(date.slice(0, 10), -weekdayIndex(date));
-  const m = Number(date.slice(5, 7)) - 1;
-  return `${date.slice(0, 4)}-${pad3(m - m % UNIT_MONTHS[unit] + 1)}-01`;
-}
-function addMonthStarts(start, n) {
-  const total = Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7)) - 1 + n;
-  return `${Math.floor(total / 12)}-${pad3(total % 12 + 1)}-01`;
-}
-function nextPeriodStart(start, unit, n = 1) {
-  return unit === "week" ? addDays(start, 7 * n) : addMonthStarts(start, n * UNIT_MONTHS[unit]);
-}
-function periodInterval(t) {
-  if (!t.recurrenceRule || !t.startAt) return 1;
-  const n = parseRule(t.recurrenceRule, t.startAt.slice(0, 10)).interval;
-  const unit = t.period ?? "week";
-  return unit === "week" ? n : Math.max(1, Math.round(n / UNIT_MONTHS[unit]));
-}
-function periodRange(t, start) {
-  const unit = t.period ?? "week";
-  return { from: start, to: addDays(nextPeriodStart(start, unit, periodInterval(t)), -1) };
-}
-function shortDate(date, today) {
-  const s = `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
-  return date.slice(0, 4) === today.slice(0, 4) ? s : `${s}${date.slice(0, 4)}`;
-}
-function monthName(date, today) {
-  const name = MONTHS[Number(date.slice(5, 7)) - 1];
-  return date.slice(0, 4) === today.slice(0, 4) ? name : `${name} ${date.slice(0, 4)}`;
-}
-function periodLabel(range, unit, today) {
-  const { from, to } = range;
-  if (unit !== "week") {
-    const year = from.slice(0, 4);
-    const otherYear = year !== today.slice(0, 4) ? ` ${year}` : "";
-    const single2 = to === addDays(nextPeriodStart(from, unit), -1);
-    const index = Math.floor((Number(from.slice(5, 7)) - 1) / UNIT_MONTHS[unit]) + 1;
-    if (single2 && unit === "quarter") return `${index}. Quartal${otherYear}`;
-    if (single2 && unit === "half") return `${index}. Halbjahr${otherYear}`;
-    if (single2 && unit === "year") return year;
-    const last = `${to.slice(0, 7)}-01`;
-    if (last === from) return monthName(from, today);
-    return `${monthName(from, today)}\u2013${monthName(last, today)}`;
-  }
-  const thisWeek = periodStartOf(today, "week");
-  if (to === addDays(from, 6)) {
-    if (from === thisWeek) return "Diese Woche";
-    if (from === addDays(thisWeek, 7)) return "N\xE4chste Woche";
-  }
-  return `${shortDate(from, today)}\u2013${shortDate(to, today)}`;
-}
-function untilLabel(to, today) {
-  const d = formatDay(to, today);
-  return `bis ${d === "Heute" || d === "Morgen" ? d.toLowerCase() : d}`;
-}
-function currentPeriod(t, occurrences, today) {
-  if (!isPeriodTask(t) || !isSeries(t)) return null;
-  const n = periodInterval(t);
-  const unit = t.period ?? "week";
-  const reach = unit === "week" ? 7 * n : 31 * UNIT_MONTHS[unit] * n;
-  const start = datesBetween(t, addDays(today, -reach), today).at(-1);
-  if (!start || periodRange(t, start).to < today) return null;
-  return instanceAt(t, occurrences, start);
-}
-function upcomingPeriod(t, occurrences, today) {
-  for (const date of datesBetween(t, addDays(today, 1), addDays(today, 10 * 366), 10)) {
-    const inst = instanceAt(t, occurrences, date);
-    if (inst && inst.status === "open") return inst;
-  }
-  return null;
-}
-function openPeriod(t, occurrences, today) {
-  const current = currentPeriod(t, occurrences, today);
-  if (current && current.status === "open") return current;
-  return upcomingPeriod(t, occurrences, today);
-}
-var PERIOD_REMINDERS = [
-  { code: "start@09:00", label: "Zum Start, 9 Uhr" },
-  { code: "end@09:00", label: "Kurz vor Ablauf, 9 Uhr" }
-];
-var DEFAULT_PERIOD_REMINDERS = PERIOD_REMINDERS.map((r) => r.code);
-function parsePeriodReminder(code) {
-  const m = /^(start|end)@([01]\d|2[0-3]):([0-5]\d)$/.exec(code);
-  return m ? { which: m[1], time: `${m[2]}:${m[3]}` } : null;
-}
-function periodReminderDate(range, unit, which) {
-  if (which === "start") return unit === "year" && range.from.endsWith("-01-01") ? addDays(range.from, 1) : range.from;
-  switch (unit) {
-    case "week":
-      return addDays(range.to, -2);
-    case "month":
-      return addDays(range.to, -6);
-    case "quarter":
-      return addDays(range.to, -13);
-    default:
-      return `${range.to.slice(0, 7)}-01`;
-  }
-}
-function daysLeft(date, to) {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 864e5) + 1;
-}
-function activePeriod(t, occurrences, today) {
-  if (!isPeriodTask(t)) return null;
-  if (isSeries(t)) {
-    const cur = currentPeriod(t, occurrences, today);
-    if (!cur || cur.status !== "open") return null;
-    return { ...periodRange(t, cur.date), assigneeIds: cur.assigneeIds };
-  }
-  if (t.status === "done") return null;
-  const range = periodRange(t, t.startAt.slice(0, 10));
-  return range.from <= today && today <= range.to ? { ...range, assigneeIds: t.assigneeIds } : null;
 }
 
 // src/notify/time.ts
@@ -4050,6 +4122,7 @@ function detectChanges(prev, next, today) {
     }
     return latest?.updatedBy ?? null;
   }
+  const advanced = (t) => t.recurrenceMode === "after_completion" && next.occurrences.some((o) => o.taskId === t.id && prevOccs.get(o.id)?.updatedAt !== o.updatedAt);
   for (const t of next.tasks) {
     if (t.deleted) continue;
     const p = prevTasks.get(t.id);
@@ -4076,7 +4149,7 @@ function detectChanges(prev, next, today) {
     if (!taskChanged) continue;
     if (!isSeries(t) && p.status === "open" && t.status === "done") {
       events.push({ kind: "completed", by: t.updatedBy, ...base, date: null, assigneeIds: t.assigneeIds });
-    } else if (WATCHED.some((k) => JSON.stringify(p[k]) !== JSON.stringify(t[k]))) {
+    } else if (WATCHED.some((k) => !(k === "startAt" && advanced(t)) && JSON.stringify(p[k]) !== JSON.stringify(t[k]))) {
       events.push({ kind: "changed", by: t.updatedBy, ...base, date: cur.date, assigneeIds: cur.ids, when });
     }
   }

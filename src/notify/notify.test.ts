@@ -776,6 +776,35 @@ describe('Aufgaben mit Zeitraum', () => {
     expect(msgs.find((m) => m.device.personId === ME)).toBeUndefined()
   })
 
+  it('ab Erledigung: Abhaken meldet „erledigt“, nicht zusätzlich „geändert“', () => {
+    const t = task({
+      ...week,
+      id: 's',
+      recurrenceRule: 'FREQ=WEEKLY;BYDAY=MO',
+      recurrenceMode: 'after_completion',
+      updatedBy: ME,
+    })
+    const done: Occurrence = {
+      id: 's:2026-11-16',
+      taskId: 's',
+      originalDate: '2026-11-16',
+      movedTo: null,
+      status: 'done',
+      completedAt: T1,
+      completedBy: ME,
+      assigneeId: ME,
+      updatedAt: T1,
+      deleted: false,
+      createdBy: ME,
+      updatedBy: ME,
+    }
+    const prev = data({ tasks: [t] })
+    const moved = { ...t, startAt: '2026-11-26', updatedAt: '2026-11-19T11:00:00Z' }
+    expect(detectChanges(prev, { ...prev, tasks: [moved], occurrences: [done] }, TODAY).map((e) => e.kind)).toEqual(['completed'])
+    // Beginn von Hand geändert: weiterhin „geändert“
+    expect(detectChanges(prev, { ...prev, tasks: [moved] }, TODAY).map((e) => e.kind)).toEqual(['changed'])
+  })
+
   it('keine Erinnerungen und nicht in der Zusammenfassung', () => {
     const monday = task({ ...week, reminderTimes: ['0@09:00'] })
     const d = data({ tasks: [monday], devices: [device('d-me', ME)] })

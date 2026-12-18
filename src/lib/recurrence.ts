@@ -342,7 +342,9 @@ export function assigneesFor(
   const n = t.assigneeIds.length
   let i: number
   if (t.recurrenceMode === 'after_completion') {
-    i = [...occs.values()].filter((o) => o.status === 'done' && o.originalDate < date).length
+    // Offener Termin: alle bisher erledigten zählen, auch vorzeitig erledigte mit späterem Datum
+    const isDone = occ?.status === 'done'
+    i = [...occs.values()].filter((o) => o.status === 'done' && (!isDone || o.originalDate < date)).length
   } else {
     i = index ?? instanceIndex(t, date)
   }
@@ -580,6 +582,16 @@ export function nextAfterCompletion(t: SeriesTask, completedDate: string): strin
       date = shiftDate(completedDate, n)
   }
   return withTime(date, timeOf(t.startAt, t.allDay))
+}
+
+/**
+ * after_completion: Ist für den Tag schon ein erledigter Termin gespeichert (z. B. vorzeitig abgehakt),
+ * wird der nächste freie Tag genommen. Sonst hätten zwei Termine denselben Schlüssel.
+ */
+export function freeStart(startAt: string, occs: Map<string, Occurrence>): string {
+  let date = startAt.slice(0, 10)
+  while (occs.get(date)?.status === 'done') date = shiftDate(date, 1)
+  return `${date}${startAt.slice(10)}`
 }
 
 /**

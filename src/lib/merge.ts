@@ -2,6 +2,8 @@
 // Regel: pro Datensatz (id) gewinnt der neuere updatedAt. Tombstones bleiben erhalten.
 
 import { COLLECTIONS, type BaseRecord, type DataFile } from '@/types/data'
+import { berlinDateString } from './dates'
+import { convertPeriodSeries } from './periods'
 
 export const TOMBSTONE_MAX_AGE_DAYS = 30
 
@@ -71,13 +73,19 @@ export function pruneTombstones(
   return out
 }
 
-/** Ergänzt fehlende Sammlungen (z. B. bei einer von Hand angelegten Datei). */
-export function normalizeData(raw: Partial<DataFile> & { schemaVersion?: number }): DataFile {
+/**
+ * Ergänzt fehlende Sammlungen (z. B. bei einer von Hand angelegten Datei) und stellt alte
+ * Zeitraum-Serien auf „ab Erledigung“ um.
+ */
+export function normalizeData(
+  raw: Partial<DataFile> & { schemaVersion?: number },
+  today: string = berlinDateString(),
+): DataFile {
   const out = { ...raw, schemaVersion: raw.schemaVersion ?? 1 } as DataFile
   for (const key of COLLECTIONS) {
     if (!Array.isArray(out[key])) (out as unknown as Record<string, unknown[]>)[key] = []
   }
-  return out
+  return convertPeriodSeries(out, today)
 }
 
 export function serializeData(data: DataFile): string {

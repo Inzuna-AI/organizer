@@ -111,6 +111,11 @@ export function detectChanges(prev: DataFile, next: DataFile, today: string): Ch
     return latest?.updatedBy ?? null
   }
 
+  /** Ab Erledigung: Abhaken, Auslassen und Wieder-Öffnen setzen den Beginn neu, das ist keine Änderung der Aufgabe */
+  const advanced = (t: Task) =>
+    t.recurrenceMode === 'after_completion' &&
+    next.occurrences.some((o) => o.taskId === t.id && prevOccs.get(o.id)?.updatedAt !== o.updatedAt)
+
   for (const t of next.tasks) {
     if (t.deleted) continue
     const p = prevTasks.get(t.id)
@@ -141,7 +146,7 @@ export function detectChanges(prev: DataFile, next: DataFile, today: string): Ch
     if (!taskChanged) continue
     if (!isSeries(t) && p.status === 'open' && t.status === 'done') {
       events.push({ kind: 'completed', by: t.updatedBy, ...base, date: null, assigneeIds: t.assigneeIds })
-    } else if (WATCHED.some((k) => JSON.stringify(p[k]) !== JSON.stringify(t[k]))) {
+    } else if (WATCHED.some((k) => !(k === 'startAt' && advanced(t)) && JSON.stringify(p[k]) !== JSON.stringify(t[k]))) {
       events.push({ kind: 'changed', by: t.updatedBy, ...base, date: cur.date, assigneeIds: cur.ids, when })
     }
   }

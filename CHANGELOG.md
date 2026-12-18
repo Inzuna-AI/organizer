@@ -3,6 +3,20 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.2.0] – 2026-12-18
+
+### Geändert
+- Aufgaben mit Zeitraum: Wiederkehrende Aufgaben zählen jetzt ab dem Tag, an dem sie erledigt wurden. Wird „Bad putzen“ (monatlich) am 15.01. erledigt, ist es ab dem 15.02. wieder offen und bis zum 14.03. zu erledigen. Alle bestehenden Aufgaben werden automatisch umgestellt
+- Nicht rechtzeitig Erledigtes verfällt nicht mehr, sondern wird als überfällig markiert
+- Aufgaben → Zeitraum ist in Bereiche geteilt: Überfällig, Jetzt aktiv und Kommt später. Heute zeigt nur, was gerade aktiv oder überfällig ist
+
+### Neu
+- Beim Anlegen und Bearbeiten lässt sich zwischen „Ab Erledigung“ und „Fester Kalender“ (z. B. immer vom 1. bis zum Monatsende) wählen. Über „Offen ab“ lässt sich der Beginn anpassen
+
+### Hinweis
+- Benachrichtigungen: `scripts/notify.mjs` ist neu gebaut und muss ins Daten-Repo kopiert werden
+- Das Datenformat bleibt kompatibel (`schemaVersion` 2)
+
 ## [2.1.0] – 2026-12-16
 
 ### Neu

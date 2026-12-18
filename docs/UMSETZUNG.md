@@ -149,6 +149,17 @@ Hinweise zur Umsetzung:
 - Push: Zurückgestellte und direkt für später angelegte Artikel lösen nichts aus; Zurückholen zählt als neuer Artikel.
 - Zeitraum-Erinnerungen: Logik in `lib/periods.ts` (`PERIOD_REMINDERS`, `parsePeriodReminder`, `normalizePeriodReminders`, `periodReminderDate`, `activePeriod`, `daysLeft`). Start = erster Tag (Jahr: 2. Januar). Ende = Woche Freitag, Monat Ende − 6, Quartal Ende − 13, Halbjahr/Jahr erster Tag des letzten Monats; nur wenn offen. In `notify/reminders.ts` als `myPeriodTasks` (Fenster −15/+30 Min., Schlüssel `r|<gerät>|<task>|<von>|<code>`), an die aktuell zuständige Person (Rotation). Formular: `PeriodReminderField`. Bestehende Zeitraum-Aufgaben haben erst nach Bearbeiten Erinnerungen.
 
+## Zeitraum ab Erledigung (`v2.2.0`)
+- [x] Wiederkehrende Zeitraum-Aufgaben zählen ab dem Tag der Erledigung (erledigt 15.01. → wieder offen 15.02. bis 14.03.), danach überfällig
+- [x] Wahl je Aufgabe: „Ab Erledigung“ (Standard) oder „Fester Kalender“ (bisheriges Verhalten); alle bestehenden Serien wurden umgestellt
+- [x] Aufgaben → Zeitraum in Bereichen: Dauerhaft, Überfällig, Jetzt aktiv, Kommt später. Heute zeigt nur aktive und überfällige
+
+Hinweise zur Umsetzung:
+- Gleiche Logik wie `after_completion` bei festen Tagen: `startAt` ist der offene Zeitraum, Abhaken setzt ihn auf Erledigungstag + Abstand (`nextAfterCompletion`). `freeStart` weicht auf den nächsten freien Tag aus, wenn für den Tag schon eine Erledigung gespeichert ist (vorzeitig abgehakt), sonst gäbe es zwei gleiche Occurrence-Schlüssel.
+- `recurrenceMode` bei Zeitraum-Serien: `after_completion` oder `calendar`. Ein `fixed` stammt von v2.1.0 oder älter und wird in `normalizeData` umgestellt (`convertPeriodSeries`): letzte Erledigung + Abstand, nie erledigt = laufender Zeitraum, Rotation bleibt bei der Person, die gerade dran ist. Ohne neuen `updatedAt`, gespeichert wird es mit der nächsten Änderung. Deshalb für Zeitraum-Serien nie `fixed` speichern.
+- „Diesmal auslassen“: `skippedStart`, ein Abstand ab heute bzw. ab dem Beginn, wenn der noch kommt. Die Rotation wechselt nur beim Erledigen.
+- notify: Verschiebt sich nur `startAt`, weil abgehakt wurde, zählt das nicht als „geändert“ (`advanced` in `changes.ts`). „Kurz vor Ablauf“ bei Halbjahr/Jahr = ein Monat vor Ende.
+
 ## Zeitraum-Aufgaben für heute vornehmen (`v1.15.0`)
 - [x] Wischen nach rechts an einer laufenden Zeitraum-Aufgabe (Aufgaben → Zeitraum, Heute) = für heute vornehmen bzw. zurücknehmen; am PC (Maus) stattdessen 📌-Knopf in der Zeile
 - [x] Vorgenommene stehen in Heute unter „Aufgaben heute“ (nicht mehr unter „Im Zeitraum“/„Überfällig“), in der Zeitraum-Liste mit „📌 Heute vorgenommen“ bzw. „📌 Lena: heute“

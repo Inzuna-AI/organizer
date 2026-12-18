@@ -13,6 +13,7 @@ import { RecurrenceEditor, type RecurrenceValue } from '@/components/ui/Recurren
 import { ReminderField } from '@/components/ui/ReminderField'
 import { normalizeFixedReminders } from '@/lib/reminders'
 import {
+  afterCompletionStart,
   DEFAULT_PERIOD_REMINDERS,
   isOngoing,
   isPeriodTask,
@@ -21,6 +22,7 @@ import {
   periodRule,
   periodStartOf,
 } from '@/lib/periods'
+import { useOccurrences } from '../store'
 import { PeriodField, type PeriodValue } from './PeriodField'
 import { PeriodReminderField } from './PeriodReminderField'
 import {
@@ -81,7 +83,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
       initial?.recurrenceRule && initial.startAt
         ? parseRule(initial.recurrenceRule, seriesDate ?? initial.startAt.slice(0, 10))
         : null,
-    mode: initial?.recurrenceMode ?? 'fixed',
+    mode: initial?.recurrenceMode === 'after_completion' ? 'after_completion' : 'fixed',
     rotation: initial?.rotation ?? false,
   }))
   const [reminderTimes, setReminderTimes] = useState<string[]>(initial?.reminderTimes ?? [])
@@ -101,10 +103,18 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
           unit: initial.period!,
           from: initial.startAt!.slice(0, 10),
           repeat: initial.recurrenceRule ? periodInterval(initial) : null,
+          mode: initial.recurrenceRule && initial.recurrenceMode !== 'after_completion' ? 'calendar' : 'after_completion',
           rotation: initial.rotation,
         }
-      : { unit: 'week', from: periodStartOf(today, 'week'), repeat: null, rotation: false },
+      : { unit: 'week', from: periodStartOf(today, 'week'), repeat: null, mode: 'after_completion', rotation: false },
   )
+
+  // Kalender-Serie auf „ab Erledigung“ umstellen: ab der letzten Erledigung weiterrechnen
+  const occurrences = useOccurrences()
+  const afterFrom =
+    initial && isPeriodTask(initial) && initial.recurrenceRule && initial.recurrenceMode !== 'after_completion'
+      ? afterCompletionStart(initial, occurrences, today)
+      : null
 
   function changeKind(k: Kind) {
     // „Festes Datum“ braucht eins: heute vorschlagen
@@ -164,7 +174,7 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
         ongoing: undefined,
         shopping: shopping || undefined,
         recurrenceRule: period.repeat ? periodRule(period.unit, period.repeat) : null,
-        recurrenceMode: 'fixed',
+        recurrenceMode: period.repeat ? period.mode : 'fixed',
         rotation: !!period.repeat && period.rotation && assigneeIds.length >= 2,
         reminderTimes: normalizePeriodReminders(periodReminders),
       })
@@ -238,7 +248,13 @@ export function TaskForm({ initial, defaults, seriesDate, submitLabel, onSubmit 
             ))}
           </div>
           {kind === 'period' ? (
-            <PeriodField value={period} onChange={setPeriod} today={today} canRotate={assigneeIds.length >= 2} />
+            <PeriodField
+              value={period}
+              onChange={setPeriod}
+              today={today}
+              canRotate={assigneeIds.length >= 2}
+              afterFrom={afterFrom}
+            />
           ) : kind === 'ongoing' ? (
             <p className="text-sm text-slate-500">
               Ohne Termin und ohne Frist. Steht immer ganz oben unter Aufgaben → Zeitraum und lässt sich dort für heute

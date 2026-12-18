@@ -7,9 +7,12 @@ import { concernsMe } from '@/lib/persons'
 import {
   doneInstances,
   expandRange,
+  freeStart,
   isSeries,
+  nextAfterCompletion,
   nextOpen,
   occurrenceId,
+  occurrenceMap,
   overdueInstance,
   type Instance,
 } from '@/lib/recurrence'
@@ -227,6 +230,12 @@ export function upsertOccurrence(
   return [...list, rec]
 }
 
+/** „Diesmal auslassen“ bei after_completion: ein Abstand ab heute bzw. ab dem Beginn, falls der noch kommt */
+export function skippedStart(t: Task, occurrences: Occurrence[], today: string): string {
+  const start = t.startAt!.slice(0, 10)
+  return freeStart(nextAfterCompletion(t, start > today ? start : today), occurrenceMap(occurrences, t.id))
+}
+
 // ---------- Filter ----------
 
 export type TaskView = 'planned' | 'period' | 'inbox' | 'done'
@@ -356,36 +365,23 @@ export function groupByDay(tasks: TaskInstance[], today: string): TaskGroup[] {
 }
 
 /**
- * Zeitraum-Aufgaben gruppieren: Daueraufgaben ganz oben, dann überfällige (einmalige, deren Zeitraum vorbei ist), dann laufende,
- * dann kommende, jeweils nach Zeitraum („Diese Woche“, „Dezember“ …).
+ * Zeitraum-Aufgaben gruppieren: Daueraufgaben ganz oben, dann überfällige (Zeitraum vorbei), jetzt aktive
+ * (was zuerst endet, zuerst) und kommende (was zuerst beginnt, zuerst).
  */
 export function groupByPeriod(tasks: TaskInstance[], today: string): TaskGroup[] {
-  const groups: TaskGroup[] = []
   const ongoing = tasks.filter(isOngoing)
-  if (ongoing.length) groups.push({ key: 'ongoing', label: 'Dauerhaft', tasks: ongoing })
-  const overdue = tasks.filter((t) => isOverdue(t, today))
-  if (overdue.length) groups.push({ key: 'overdue', label: 'Überfällig', overdue: true, tasks: overdue })
-  const byRange = new Map<string, { range: { from: string; to: string }; unit: PeriodUnit; tasks: TaskInstance[] }>()
-  for (const t of tasks) {
-    const range = taskPeriod(t)
-    if (!range || isOverdue(t, today)) continue
-    const key = `${range.from}|${range.to}`
-    if (!byRange.has(key)) byRange.set(key, { range, unit: t.period ?? 'week', tasks: [] })
-    byRange.get(key)!.tasks.push(t)
-  }
-  const sorted = [...byRange.entries()].sort(([, a], [, b]) => {
-    const ca = a.range.from <= today ? 0 : 1
-    const cb = b.range.from <= today ? 0 : 1
-    if (ca !== cb) return ca - cb
-    if (a.range.to !== b.range.to) return a.range.to < b.range.to ? -1 : 1
-    return a.range.from < b.range.from ? -1 : 1
-  })
-  for (const [key, g] of sorted) {
-    const label = periodLabel(g.range, g.unit, today)
-    const suffix = g.range.from > today ? ` · ab ${formatDay(g.range.from, today)}` : ''
-    groups.push({ key, label: `${label}${suffix}`, tasks: g.tasks })
-  }
-  return groups
+  const rest = tasks.filter((t) => !isOngoing(t) && taskPeriod(t))
+  const groups: TaskGroup[] = [
+    { key: 'ongoing', label: 'Dauerhaft', tasks: ongoing },
+    { key: 'overdue', label: 'Überfällig', overdue: true, tasks: sortByPeriodEnd(rest.filter((t) => isOverdue(t, today))) },
+    {
+      key: 'active',
+      label: 'Jetzt aktiv',
+      tasks: sortByPeriodEnd(rest.filter((t) => periodStarted(t, today) && !isOverdue(t, today))),
+    },
+    { key: 'upcoming', label: 'Kommt später', tasks: sortTasks(rest.filter((t) => !periodStarted(t, today))) },
+  ]
+  return groups.filter((g) => g.tasks.length > 0)
 }
 
 /** Liegt today im Zeitraum (oder ist er schon vorbei)? Für die Heute-Ansicht. */
