@@ -4,6 +4,7 @@ import type { ShoppingItem, ShoppingList } from '@/types/data'
 import { loadPref, savePref } from '@/lib/storage'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
+import { useEdgeScroll } from '@/components/layout/useEdgeScroll'
 import { OrderSheet } from '@/components/ui/OrderSheet'
 import { DEFAULT_POLL_MS, setSyncInterval } from '@/store'
 import { shoppingActions, useAllShoppingItems, useListItems, useShoppingLists, useTodaysTripLists } from './store'
@@ -354,13 +355,17 @@ function OpenItems({
     ? [...dragOrder.filter((id) => byId.has(id)), ...ids.filter((id) => !dragOrder.includes(id))]
     : ids
 
+  const listRef = useRef<HTMLUListElement>(null)
+  const edgeScroll = useEdgeScroll(listRef)
+
   function onDragEnd() {
+    edgeScroll.stop()
     if (dragOrder) shoppingActions.reorder(listId, order)
     setDragOrder(null)
   }
 
   return (
-    <Reorder.Group as="ul" axis="y" values={order} onReorder={setDragOrder} className="space-y-2">
+    <Reorder.Group ref={listRef} as="ul" axis="y" values={order} onReorder={setDragOrder} className="space-y-2">
       <AnimatePresence initial={false}>
         {order.map((id) => {
           const item = byId.get(id)!
@@ -370,6 +375,8 @@ function OpenItems({
               item={item}
               moveTargets={moveTargets}
               onMove={(target, v) => onMove(item, target, v)}
+              onDragStart={(e) => edgeScroll.start(e)}
+              onDrag={edgeScroll.onDrag}
               onDragEnd={onDragEnd}
               onDelete={() => onDelete(item)}
               onLater={() => onLater(item)}
@@ -385,6 +392,8 @@ function OpenItem({
   item,
   moveTargets,
   onMove,
+  onDragStart,
+  onDrag,
   onDragEnd,
   onDelete,
   onLater,
@@ -392,6 +401,8 @@ function OpenItem({
   item: ShoppingItem
   moveTargets: ShoppingList[]
   onMove: (target: ShoppingList, input: { name: string; quantity: string; note: string }) => void
+  onDragStart: (event: Event) => void
+  onDrag: () => void
   onDragEnd: () => void
   onDelete: () => void
   onLater: () => void
@@ -403,6 +414,8 @@ function OpenItem({
       layoutId={item.id}
       dragListener={false}
       dragControls={controls}
+      onDragStart={(e) => onDragStart(e)}
+      onDrag={onDrag}
       onDragEnd={onDragEnd}
       transition={spring}
       exit={{ opacity: 0, height: 0 }}

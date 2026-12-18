@@ -7,6 +7,7 @@ import { describePeriodRepeat, isOngoing, isPeriodTask, periodInterval, periodLa
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ChoiceDialog } from '@/components/ui/ChoiceDialog'
+import { CollapsibleSection } from '@/components/ui/CollapsibleSection'
 import { SelectField } from '@/components/ui/Field'
 import { Fab } from '@/components/ui/Fab'
 import { useGoBack } from '@/components/layout/useGoBack'
@@ -58,6 +59,14 @@ export function TasksPage() {
   const setFilter = (f: FilterValue) => {
     setFilterState(f)
     savePref('taskFilter', f)
+  }
+
+  // Zeitraum: eingeklappte Bereiche merkt sich das Gerät
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => loadPref('taskPeriodCollapsed', {}))
+  const toggleGroup = (key: string) => {
+    const next = { ...collapsed, [key]: !collapsed[key] }
+    setCollapsed(next)
+    savePref('taskPeriodCollapsed', next)
   }
 
   const shared = useSharedPersonIds()
@@ -112,18 +121,33 @@ export function TasksPage() {
           )}
         </div>
       ) : groups ? (
-        groups.map((g) => (
-          <section key={g.key}>
-            <h2 className={`mb-2 text-sm font-semibold ${g.overdue ? 'text-red-600' : 'text-slate-500'}`}>
-              {g.label}
-            </h2>
+        groups.map((g) => {
+          const items = (
             <ul className="space-y-2">
               {g.tasks.map((t) => (
                 <TaskItem key={instanceKey(t)} task={t} />
               ))}
             </ul>
-          </section>
-        ))
+          )
+          return view === 'period' ? (
+            <CollapsibleSection
+              key={g.key}
+              title={`${g.label} (${g.tasks.length})`}
+              tone={g.overdue ? 'text-red-600' : undefined}
+              open={!collapsed[g.key]}
+              onToggle={() => toggleGroup(g.key)}
+            >
+              {items}
+            </CollapsibleSection>
+          ) : (
+            <section key={g.key}>
+              <h2 className={`mb-2 text-sm font-semibold ${g.overdue ? 'text-red-600' : 'text-slate-500'}`}>
+                {g.label}
+              </h2>
+              {items}
+            </section>
+          )
+        })
       ) : (
         <ul className="space-y-2">
           {sorted.map((t) => (

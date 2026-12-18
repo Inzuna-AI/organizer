@@ -36,6 +36,8 @@ Hinweise zur Umsetzung: Farbauswahl: `PALETTE` in `components/ui/ColorPicker.tsx
 
 Hinweise zur Umsetzung: Vorschläge stammen auch aus bereits entfernten Artikeln (Tombstones, bis sie nach 30 Tagen bereinigt werden). Gibt es keine Liste, legt das erste Hinzufügen automatisch „Einkauf“ an. Während der Einkaufszettel offen ist, setzt die Seite das Polling über `setSyncInterval` auf 10 s.
 
+Scrollen beim Sortieren (`v2.3.0`): `useEdgeScroll` in `components/layout` ersetzt das eingebaute Scrollen von motions `Reorder`. Das rechnet mit der Höhe von `<body>` (hier nur ein Fenster hoch) und sprang auf gescrollten Seiten unkontrolliert. Bei jeder weiteren `Reorder`-Liste ebenfalls einbauen.
+
 ## Phase 3: Kalender (`v0.3.0`, abgeschlossen am 19.11.2026)
 - [x] Tag-, Wochen- und Monatsansicht (FullCalendar)
 - [x] Einträge in der **Farbe des Raums**, Person als Kürzel-Badge am Eintrag
@@ -156,6 +158,7 @@ Hinweise zur Umsetzung:
 
 Hinweise zur Umsetzung:
 - Gleiche Logik wie `after_completion` bei festen Tagen: `startAt` ist der offene Zeitraum, Abhaken setzt ihn auf Erledigungstag + Abstand (`nextAfterCompletion`). `freeStart` weicht auf den nächsten freien Tag aus, wenn für den Tag schon eine Erledigung gespeichert ist (vorzeitig abgehakt), sonst gäbe es zwei gleiche Occurrence-Schlüssel.
+- Bereiche in `groupByPeriod`, einklappbar über `CollapsibleSection` (seit `v2.3.0`, Pref `taskPeriodCollapsed` pro Gerät).
 - `recurrenceMode` bei Zeitraum-Serien: `after_completion` oder `calendar`. Ein `fixed` stammt von v2.1.0 oder älter und wird in `normalizeData` umgestellt (`convertPeriodSeries`): letzte Erledigung + Abstand, nie erledigt = laufender Zeitraum, Rotation bleibt bei der Person, die gerade dran ist. Ohne neuen `updatedAt`, gespeichert wird es mit der nächsten Änderung. Deshalb für Zeitraum-Serien nie `fixed` speichern.
 - „Diesmal auslassen“: `skippedStart`, ein Abstand ab heute bzw. ab dem Beginn, wenn der noch kommt. Die Rotation wechselt nur beim Erledigen.
 - notify: Verschiebt sich nur `startAt`, weil abgehakt wurde, zählt das nicht als „geändert“ (`advanced` in `changes.ts`). „Kurz vor Ablauf“ bei Halbjahr/Jahr = ein Monat vor Ende.

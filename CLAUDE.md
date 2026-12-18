@@ -352,7 +352,7 @@ organizer/
 │   │   └── settings/              # Einstellungen, Dark Mode, Sync-Status
 │   ├── components/
 │   │   ├── ui/                    # Button, Modal, Badge, ColorPicker, ChecklistEditor, RecurrenceEditor, FabChoice …
-│   │   └── layout/                # BottomNav + SideNav (PC), Header, SyncIndicator, useWide
+│   │   └── layout/                # BottomNav + SideNav (PC), Header, SyncIndicator, useWide, useEdgeScroll (Scrollen beim Sortieren)
 │   ├── store/                     # Nur Zusammenbau: verbindet die Feature-Stores mit dem Sync (+ initialData.ts)
 │   ├── lib/
 │   │   ├── github.ts              # GitHub-API: lesen (ETag), schreiben (SHA), Base64/UTF-8

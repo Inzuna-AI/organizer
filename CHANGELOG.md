@@ -3,6 +3,14 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.3.0] – 2026-12-18
+
+### Neu
+- Aufgaben → Zeitraum: Die Bereiche Dauerhaft, Überfällig, Jetzt aktiv und Kommt später lassen sich ein- und ausklappen. Jedes Gerät merkt sich die Auswahl, die Anzahl steht in der Überschrift
+
+### Behoben
+- Einkauf: Beim Sortieren sprang die Seite, sobald sie etwas gescrollt war, und man landete ungewollt am Ende der Liste. Jetzt wird nur noch am oberen und unteren Rand gleichmäßig gescrollt, in beide Richtungen und höchstens bis zum Anfang bzw. Ende der Liste
+
 ## [2.2.0] – 2026-12-18
 
 ### Geändert
