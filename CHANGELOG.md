@@ -3,6 +3,14 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.5.0] – 2026-12-26
+
+### Neu
+- Einstellungen → „Dieses Gerät“: Farbschema wählen (Standard, Algengrün, Bordeaux, Blau). Die drei neuen Farben haben einen Glas-Look mit Hintergrundmuster (Verlauf, Wellen, Seidenlinien, Facetten). Hell, Dunkel und System funktionieren mit allen Farben. Die Auswahl gilt pro Gerät, voreingestellt bleibt das bisherige Design
+
+### Geändert
+- Kalender: Ein Klick auf einen Tag führt vom Monat in die Woche und von der Woche in den Tag. Erst in der Tagesansicht wird ein Termin oder eine Aufgabe zur angeklickten Uhrzeit angelegt. Auch die Tageszahl im Monat und der Spaltenkopf in der Woche sind anklickbar
+
 ## [2.4.0] – 2026-12-18
 
 ### Neu

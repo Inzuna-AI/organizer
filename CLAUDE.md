@@ -373,13 +373,14 @@ organizer/
 │   │   ├── sha1.ts                # Git-Blob-SHA aus dem Dateiinhalt (spart einen API-Abruf, läuft auch ohne HTTPS)
 │   │   ├── records.ts             # uuid, touch (updatedAt/updatedBy), tombstone, alive
 │   │   ├── theme.ts               # Dark Mode: Klasse .dark am <html>, System/Hell/Dunkel
+│   │   ├── design.ts              # Farbschema und Muster: data-farbe/data-muster am <html> (+ design.test.ts)
 │   │   ├── backup.ts              # Export/Import von data.json (+ backup.test.ts)
 │   │   ├── push.ts                # Subscription anlegen/entfernen, Berechtigung
 │   │   └── dates.ts               # Datumshelfer (deutsch, Europe/Berlin)
 │   ├── sw.ts                      # Service Worker: Offline-Cache, push, notificationclick
 │   ├── notify/                    # Benachrichtigungslogik für Node (changes, reminders, time, common + notify.test.ts); nur @/lib und @/types
 │   ├── types/data.ts              # Gesamttyp von data.json, setzt sich aus den Feature-Typen zusammen
-│   └── styles/index.css           # Tailwind-Einstieg
+│   └── styles/                    # index.css (Tailwind-Einstieg), design.css (Farbschemas), muster/ (Hintergründe)
 ├── data-repo-template/            # Vorlage für das Daten-Repo (ohne Daten, ohne Secrets)
 │   ├── .github/workflows/
 │   │   ├── notify-on-change.yml
@@ -453,17 +454,18 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 | `setup`, `settings`, Sync, Suche, Dark Mode, Backup | Phase 1, Phase 5 |
 | `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum ab Erledigung, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Einkauf für heute, Rückgängig nach dem Abhaken, Sortierung und Kinder |
 | `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen, PC-Ansicht (Kacheln) |
-| `calendar`, `events`, `timetable` | Phase 3, Termine im Kalender, Notizen und Feiertage, Stundenplan |
+| `calendar`, `events`, `timetable` | Phase 3, Klick im Kalender, Termine im Kalender, Notizen und Feiertage, Stundenplan |
 | `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren, Einkauf für heute |
 | `meals` | Essensplaner, Stundenplan (Zutaten-Eingabe), Tiefkühlfach |
 | `notes` | Notizen und Feiertage, Einkaufslisten sortieren … Tabellen in Notizen |
 | `notifications`, `src/notify` | Phase 6, Erinnerungen zu festen Uhrzeiten, Nächster Einkauf und Zeitraum-Erinnerungen, App-Badge |
-| Layout, PC | PC-Ansicht |
+| Layout, PC, Farbschemas | PC-Ansicht, Farbschemas und Muster |
 
 ### Was bei jeder Änderung gilt
 - **Wiederholungen:** reine Logik in `lib/recurrence.ts` (Aufgaben), `lib/events.ts` (Termine), `lib/periods.ts` (Zeiträume). Occurrence-IDs sind deterministisch `<taskId>:<JJJJ-MM-TT>` (ursprüngliches Datum). Zeiten sind lokale Wandzeit ohne Zeitzone.
 - **Neue optionale Datenfelder** brauchen keinen Schema-Wechsel: fehlt = Standard, leer = Feld weglassen. Neue Sammlungen in `COLLECTIONS` (`types/data.ts`) eintragen, `normalizeData` ergänzt `[]`.
 - **Dark Mode** läuft über umgedeutete Farb-Token in `styles/index.css`; neue Komponenten brauchen meist kein `dark:`. Overlays mit `bg-black/…`.
+- **Farbschemas** (seit v2.5.0): `styles/design.css` hängt an Klassen wie `rounded-2xl bg-white`, neue Komponenten auch mit einem Glas-Design ansehen. Dialoge per `createPortal` an `document.body`, weil `fixed` in Karten mit `backdrop-filter` nicht den ganzen Bildschirm füllt.
 - **PC-Breite** ab 1024 px (`lg:`), Seitenbreite über `pageWidth` in `App.tsx`, `useWide()` nur bei anderem Aufbau. Hover kommt automatisch aus `active:bg-…`.
 - **Schwebende Elemente** (+, „Rückgängig“) nutzen `bottom-above-nav`, Hinweise zusätzlich `lg:left-60`.
 - **Scrollposition:** `useScrollPosition` (in `Shell`): neue Seiten starten oben, „Zurück“ an der alten Stelle, reine `?…`-Wechsel ändern nichts. Kein eigenes `scrollTo` beim Seitenwechsel.

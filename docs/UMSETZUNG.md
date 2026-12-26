@@ -295,6 +295,22 @@ Hinweise zur Umsetzung:
 - Felder speichern beim Verlassen bzw. Enter; Änderungen vom anderen Gerät werden übernommen, solange das Feld nicht fokussiert ist. Startet beim heutigen Wochentag (Wochenende: Montag).
 - Uhrzeiten und Spaltenköpfe sind für alle Tage gleich (`day: null`). Keine Push-Benachrichtigungen; `notify.mjs` kennt `timetable` nur in `COLLECTIONS`.
 
+## Farbschemas und Muster (`v2.5.0`)
+- [x] Einstellungen → „Dieses Gerät“: Farbschema (Standard, Algengrün, Bordeaux, Blau) und Muster (Verlauf, Wellen, Seidenlinien, Facetten; nur sichtbar, wenn nicht „Standard“), unabhängig von Hell/Dunkel/System
+
+Hinweise zur Umsetzung:
+- `lib/design.ts` speichert die Prefs `farbe` und `muster` und setzt `data-farbe`/`data-muster` am `<html>` (Standard = keine Attribute). `index.html` setzt sie schon vor dem Laden der App, damit nichts aufblitzt.
+- `styles/design.css` greift nur mit `data-farbe` und hängt an Tailwind-Klassen wie `rounded-2xl bg-white`. Neue Komponenten mit denselben Klassen bekommen den Glas-Look automatisch, andere dort ergänzen. Hintergründe: `styles/muster/<muster>-<farbe>-<hell|dunkel>.svg` (`design.test.ts` prüft die Vollständigkeit).
+- Karten haben `backdrop-filter`: `fixed` gilt darin nur innerhalb der Karte. Dialoge deshalb per `createPortal` an `document.body` (`ChoiceDialog`, `TripListsDialog`).
+- Hover und Antippen nutzen `--glas-hover` (durchscheinend) statt der deckenden Farben; beim Abhaken wird nur der Kreis bzw. das Kästchen getönt.
+- Offen: `theme-color` (Statusleiste) richtet sich noch nach dem Standard-Design. Feiertagsnamen überdecken im Monat am Handy das Datum.
+
+## Klick im Kalender (`v2.5.0`)
+- [x] Klick auf einen Tag: Monat → Woche → Tag, erst im Tag „Termin oder Aufgabe?“ mit Datum und Uhrzeit
+
+Hinweise zur Umsetzung:
+- `drillDown` in `features/calendar/utils.ts` bestimmt die nächste Ansicht. Aus der Woche startet der Tag eine Stunde vor der angeklickten Zeit (`scrollTimeBefore`). Tageszahl und Spaltenkopf laufen über `navLinks`/`navLinkDayClick`.
+
 ## PC-Ansicht (`v1.11.0`)
 - [x] Ab 1024 px (Tailwind `lg:`) Seitenleiste statt unterer Leiste, Inhalt breiter; Handy unverändert, gleiche Daten und gleicher Sync
 - [x] Kalender volle Breite mit Inbox-Spalte, Stundenplan Mo–Fr nebeneinander, Heute als Kacheln (seit `v1.20.0`, vorher zweispaltig), Notizen/Gerichte/Wochenplan als Raster
