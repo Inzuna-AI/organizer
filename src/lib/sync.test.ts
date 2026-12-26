@@ -8,8 +8,9 @@ import type { DataFile } from '@/types/data'
 import { emptyData, room, withRooms } from './testdata'
 
 const cfg = { owner: 'me', repo: 'organizer-data', token: 't' }
-const T1 = '2026-11-19T10:00:00.000Z'
-const T2 = '2026-11-19T11:00:00.000Z'
+// Relativ zu heute, sonst werden Löschmarkierungen irgendwann als zu alt (30 Tage) entfernt
+const T1 = new Date(Date.now() - 2 * 3600_000).toISOString()
+const T2 = new Date(Date.now() - 1 * 3600_000).toISOString()
 
 /** Simuliertes Daten-Repo mit SHA-Prüfung wie bei GitHub. */
 class FakeRepo {
