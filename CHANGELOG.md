@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.5.1] – 2026-12-26
+
+### Geändert
+- Essen, Tag planen: Die Auswahl „Ohne Gericht“ enthält jetzt Auswärts, Kindergarten-Essen, Bestellen, Reste und „Anderes …“ (vorher „Eigener Text …“). „Essen gehen“ und „Jeder für sich“ sind entfallen, bereits geplante Tage bleiben unverändert
+
 ## [2.5.0] – 2026-12-26
 
 ### Neu

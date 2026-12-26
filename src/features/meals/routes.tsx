@@ -383,7 +383,7 @@ function BasicsView() {
 
 // ---------- Einen Tag planen ----------
 
-const QUICK_TEXTS = ['Auswärts', 'Reste', 'Essen gehen', 'Bestellen', 'Jeder für sich']
+const QUICK_TEXTS = ['Auswärts', 'Kindergarten-Essen', 'Bestellen', 'Reste']
 
 export function MealDayPage() {
   const { date: param } = useParams()
@@ -607,7 +607,7 @@ const CUSTOM_TEXT = '__eigener-text__'
 
 /**
  * Kleine Auswahl „ohne Gericht“ (Auswärts, Reste …) als Dropdown direkt unter dem Datum.
- * Eine Schnellwahl plant den Tag sofort; „✏️ Eigener Text …“ zeigt ein Eingabefeld (bei eigenem Freitext gleich vorbelegt).
+ * Eine Schnellwahl plant den Tag sofort; „✏️ Anderes …“ zeigt ein Eingabefeld (bei eigenem Freitext gleich vorbelegt).
  */
 function NoDishRow({ current, onChoose }: { current: string; onChoose: (text: string) => void }) {
   const custom = !!current && !QUICK_TEXTS.includes(current)
@@ -629,13 +629,15 @@ function NoDishRow({ current, onChoose }: { current: string; onChoose: (text: st
             value ? 'border-brand-600 text-slate-900' : 'border-slate-300 text-slate-500'
           }`}
         >
-          <option value="">Auswärts, Reste, Bestellen …</option>
+          <option value="" disabled hidden>
+            Auswählen …
+          </option>
           {QUICK_TEXTS.map((t) => (
             <option key={t} value={t}>
               {t}
             </option>
           ))}
-          <option value={CUSTOM_TEXT}>✏️ Eigener Text …</option>
+          <option value={CUSTOM_TEXT}>✏️ Anderes …</option>
         </select>
       </label>
       {editing && (
