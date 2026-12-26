@@ -6,6 +6,7 @@ import type { DataFile } from '@/types/data'
 import { ChoiceDialog } from '@/components/ui/ChoiceDialog'
 import { alive } from '@/lib/records'
 import { maskToken } from '@/lib/storage'
+import { FARBEN, MUSTER, getFarbe, getMuster, setFarbe, setMuster, type Farbe, type Muster } from '@/lib/design'
 import { getTheme, setTheme, type Theme } from '@/lib/theme'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -39,6 +40,8 @@ export function SettingsPage() {
 
   const [deviceName, setDeviceName] = useState(device?.deviceName ?? '')
   const [theme, setThemeState] = useState<Theme>(getTheme)
+  const [farbe, setFarbeState] = useState<Farbe>(getFarbe)
+  const [muster, setMusterState] = useState<Muster>(getMuster)
   const fileInput = useRef<HTMLInputElement>(null)
   const [pendingImport, setPendingImport] = useState<DataFile | null>(null)
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -174,6 +177,53 @@ export function SettingsPage() {
               ))}
             </div>
           </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700">Farbschema</p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Farbschema">
+              {FARBEN.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={farbe === f.key}
+                  onClick={() => {
+                    setFarbe(f.key)
+                    setFarbeState(f.key)
+                  }}
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 text-sm ${
+                    farbe === f.key ? 'border-brand-700 bg-brand-50 font-semibold' : 'border-slate-200'
+                  }`}
+                >
+                  <span className="h-4 w-4 rounded-full" style={{ backgroundColor: f.color }} aria-hidden="true" />
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {farbe !== 'standard' && (
+            <div>
+              <p className="mb-2 text-sm font-medium text-slate-700">Muster</p>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Muster">
+                {MUSTER.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={muster === m.key}
+                    onClick={() => {
+                      setMuster(m.key)
+                      setMusterState(m.key)
+                    }}
+                    className={`min-h-11 rounded-xl border-2 text-sm ${
+                      muster === m.key ? 'border-brand-700 bg-brand-50 font-semibold' : 'border-slate-200'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex items-end gap-2">
             <TextField
               className="flex-1"

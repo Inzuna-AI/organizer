@@ -1,0 +1,484 @@
+/* Glas-Designs: wählbar in den Einstellungen (Details: src/lib/design.ts).
+   Aktiv nur, wenn <html> data-farbe trägt. Ohne data-farbe bleibt das Standard-Design unverändert. */
+html[data-farbe] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+html[data-farbe] body {
+  background: var(--glas-page);
+}
+html[data-farbe] .bg-slate-200.p-1 {
+  background: var(--glas-track);
+  box-shadow: var(--glas-trackS);
+  border-radius: 16px;
+}
+html[data-farbe] .bg-slate-200.p-1 > button {
+  border-radius: 12px;
+  color: var(--glas-ink2);
+}
+html[data-farbe] .bg-slate-200.p-1 > .bg-white {
+  background: var(--glas-thumb);
+  box-shadow: var(--glas-thumbS);
+  color: var(--glas-ink);
+}
+html[data-farbe] main li.rounded-2xl,
+html[data-farbe] main .rounded-2xl.bg-white:not(li *),
+html[data-farbe] main a.rounded-2xl.bg-white,
+html[data-farbe] main .ring-1.rounded-2xl {
+  box-shadow: var(--glas-cardS);
+  border-radius: var(--glas-r);
+}
+html[data-farbe] main .rounded-2xl.bg-white {
+  background: var(--glas-card);
+  border-radius: var(--glas-r);
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: var(--glas-blur);
+  backdrop-filter: var(--glas-blur);
+}
+html[data-farbe] main .border-slate-200.rounded-2xl.bg-white {
+  border-color: transparent;
+}
+html[data-farbe] main li li.rounded-2xl {
+  box-shadow: none;
+}
+html[data-farbe] .bg-brand-700:not(span) {
+  background: var(--glas-btn);
+  box-shadow: var(--glas-btnS);
+  border-color: transparent;
+}
+html[data-farbe] main .border-slate-300.bg-white {
+  background: var(--glas-chip);
+  box-shadow: var(--glas-chipS);
+  border-color: transparent;
+}
+html[data-farbe] main input:not([type="checkbox"]) {
+  background: var(--glas-field);
+  box-shadow: var(--glas-fieldS);
+  border-color: transparent;
+}
+html[data-farbe] main .bg-amber-50 {
+  background: var(--glas-holi);
+  box-shadow: var(--glas-cardS);
+  border-radius: var(--glas-r);
+}
+html[data-farbe] .rounded-full[style*="background"] {
+  box-shadow:
+    inset 0 1px 2px #fff9,
+    inset 0 -2px 3px #0003,
+    0 2px 4px #0003;
+}
+html[data-farbe] main .border-2.rounded-full,
+html[data-farbe] main .border-2.rounded-lg {
+  background: var(--glas-field);
+  box-shadow: var(--glas-fieldS);
+}
+html[data-farbe] .text-slate-500 {
+  color: var(--glas-ink2);
+}
+html[data-farbe] .organizer-calendar .fc {
+  --fc-border-color: var(--glas-grid);
+  --fc-page-bg-color: transparent;
+  --fc-today-bg-color: var(--glas-today);
+}
+html[data-farbe] .organizer-calendar .fc-event.cal-event,
+html[data-farbe] .organizer-calendar .fc-day-today .fc-daygrid-day-number {
+  box-shadow:
+    inset 0 1px 1px #fff8,
+    0 2px 5px #0003;
+}
+html[data-farbe]:not(.dark),
+html[data-farbe].dark {
+  --glas-r: 22px;
+  --glas-blur: blur(18px) saturate(1.6);
+}
+html[data-farbe]:not(.dark) {
+  --glas-page: #dcefeb;
+  --glas-ink: #0b2b28;
+  --glas-ink2: #3b5753;
+  --glas-track: #ffffff59;
+  --glas-trackS: inset 0 1px 3px #0b4a4426, inset 0 0 0 1px #ffffff80;
+  --glas-thumb: linear-gradient(#fff, #ffffffc4);
+  --glas-thumbS: inset 0 1px 0 #fff, 0 3px 8px #0b4a4433;
+  --glas-card: linear-gradient(150deg, #ffffffd9, #ffffff94);
+  --glas-cardS:
+    inset 0 1.5px 1px #fff, inset 0 0 0 1px #ffffffa6, 0 8px 22px #0b4a4429;
+  --glas-btn: linear-gradient(160deg, #17a092, #0b625b);
+  --glas-btnS:
+    inset 0 1.5px 1px #ffffffa6, inset 0 -3px 6px #00302b59,
+    0 7px 16px #0b625b66;
+  --glas-chip: linear-gradient(#ffffffe0, #ffffff8c);
+  --glas-chipS: inset 0 1px 0 #fff, 0 3px 8px #0b4a4424;
+  --glas-field: #ffffffa6;
+  --glas-fieldS: inset 0 2px 4px #0b4a4429, inset 0 0 0 1px #ffffffb3;
+  --glas-holi: linear-gradient(150deg, #fff3cfe6, #ffe2a899);
+  --glas-grid: #0b4a4424;
+  --glas-today: #14b8a633;
+  --glas-bar: linear-gradient(#ffffffb3, #ffffff6b);
+  --glas-barS:
+    inset 0 1.5px 1px #fff, inset 0 0 0 1px #ffffff99, 0 10px 28px #0b4a4433;
+  --glas-on: linear-gradient(#ffffffeb, #ffffff9c);
+}
+html[data-farbe].dark {
+  --glas-page: #04110f;
+  --glas-ink: #f2fffc;
+  --glas-ink2: #a9c4bf;
+  --glas-track: #ffffff14;
+  --glas-trackS: inset 0 2px 5px #0008, inset 0 0 0 1px #ffffff14;
+  --glas-thumb: linear-gradient(#ffffff40, #ffffff1f);
+  --glas-thumbS: inset 0 1px 0 #ffffff66, 0 3px 8px #0006;
+  --glas-card: linear-gradient(150deg, #ffffff26, #ffffff0f);
+  --glas-cardS:
+    inset 0 1px 0 #ffffff52, inset 0 0 0 1px #ffffff17, 0 10px 24px #0007;
+  --glas-btn: linear-gradient(160deg, #16a394, #0a5f58);
+  --glas-btnS: inset 0 1.5px 1px #ffffff80, 0 0 22px #14b8a666;
+  --glas-chip: #ffffff1a;
+  --glas-chipS: inset 0 1px 0 #ffffff40;
+  --glas-field: #0000004d;
+  --glas-fieldS: inset 0 2px 5px #0009, inset 0 0 0 1px #ffffff1f;
+  --glas-holi: linear-gradient(150deg, #f59e0b4d, #f59e0b1f);
+  --glas-grid: #ffffff1f;
+  --glas-today: #2dd4bf30;
+  --glas-bar: linear-gradient(#ffffff2b, #ffffff12);
+  --glas-barS:
+    inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1a, 0 10px 28px #000a;
+  --glas-on: #ffffff26;
+}
+:is(html[data-farbe]:not(.dark), html[data-farbe].dark) header.sticky {
+  background: var(--glas-bar);
+  box-shadow: var(--glas-barS);
+  border: 0;
+  margin: 10px 12px 0;
+  top: 10px;
+  border-radius: 26px;
+  -webkit-backdrop-filter: var(--glas-blur);
+  backdrop-filter: var(--glas-blur);
+}
+:is(html[data-farbe]:not(.dark), html[data-farbe].dark) nav.bottom-0 {
+  background: var(--glas-bar);
+  box-shadow: var(--glas-barS);
+  border: 0;
+  left: 12px;
+  right: 12px;
+  /* iPhone: über dem Home-Balken, sonst 12px */
+  bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+  border-radius: 28px;
+  -webkit-backdrop-filter: var(--glas-blur);
+  backdrop-filter: var(--glas-blur);
+  padding: 4px;
+}
+:is(html[data-farbe]:not(.dark), html[data-farbe].dark) nav.bottom-0 a.active {
+  background: var(--glas-on);
+  box-shadow: var(--glas-thumbS);
+  border-radius: 24px;
+}
+:is(html[data-farbe]:not(.dark), html[data-farbe].dark) .bottom-above-nav {
+  bottom: calc(max(12px, env(safe-area-inset-bottom) - 10px) + 80px);
+}
+/* PC: keine untere Leiste, Abstand wie im Standard-Design */
+@media (min-width: 1024px) {
+  :is(html[data-farbe]:not(.dark), html[data-farbe].dark) .bottom-above-nav {
+    bottom: 1.5rem;
+  }
+}
+
+html[data-farbe][data-farbe] {
+  --glas-blur: blur(5px) saturate(1.25) !important;
+  --color-brand-700: var(--glas-a);
+  --color-brand-600: var(--glas-a);
+  --glas-btn: linear-gradient(160deg, var(--glas-a), var(--glas-b));
+  --glas-today: color-mix(in srgb, var(--glas-a) 24%, transparent);
+}
+html[data-farbe="algengruen"] {
+  --glas-a: #5a7d63;
+  --glas-b: #38543f;
+  --glas-t: #2f5239;
+}
+html[data-farbe="bordeaux"] {
+  --glas-a: #8f2c46;
+  --glas-b: #5d1529;
+  --glas-t: #7a1f38;
+}
+html[data-farbe]:not(.dark) {
+  --glas-page: #f3f5f4;
+  --glas-ink: #1f2624;
+  --glas-ink2: #424c49;
+  --color-brand-50: #ffffff8c;
+  --glas-card: linear-gradient(
+    135deg,
+    #ffffff80 0,
+    #ffffff2e 45%,
+    #ffffff47 100%
+  );
+  --glas-cardS:
+    inset 0 1.5px 1px #fff, inset 1.5px 0 1px #ffffffb3,
+    inset 0 -1.5px 1px #ffffff80, inset 0 0 14px #ffffff59, 0 8px 20px #2a35302e;
+  --glas-track: #ffffff33;
+  --glas-trackS: inset 0 1px 4px #2a353033, inset 0 0 0 1px #ffffff8c;
+  --glas-thumb: linear-gradient(#ffffffd9, #ffffff80);
+  --glas-thumbS: inset 0 1px 0 #fff, 0 3px 8px #2a353038;
+  --glas-chip: linear-gradient(#ffffff94, #ffffff40);
+  --glas-chipS:
+    inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff80, 0 3px 8px #2a353029;
+  --glas-field: #ffffff4d;
+  --glas-fieldS: inset 0 2px 4px #2a353030, inset 0 0 0 1px #ffffffa6;
+  --glas-holi: linear-gradient(135deg, #ffe9a8b3, #ffd98a59);
+  --glas-grid: #2a35302b;
+  --glas-btnS:
+    inset 0 1.5px 1px #ffffff99, inset 0 -3px 6px #0003, 0 6px 14px #2a353059;
+}
+html[data-farbe].dark {
+  --glas-t: #d5e8d9;
+  --glas-page: #1c1f21;
+  --glas-ink: #fff;
+  --glas-ink2: #d0d6d4;
+  --color-brand-50: #00000059;
+  --glas-card: linear-gradient(
+    135deg,
+    #ffffff30 0,
+    #ffffff0a 45%,
+    #ffffff1a 100%
+  );
+  --glas-cardS:
+    inset 0 1.5px 1px #ffffff80, inset 1.5px 0 1px #ffffff3d,
+    inset 0 -1px 1px #ffffff33, inset 0 0 14px #ffffff14, 0 8px 20px #0008;
+  --glas-track: #ffffff12;
+  --glas-thumb: linear-gradient(#ffffff4d, #ffffff21);
+  --glas-chip: #ffffff1a;
+  --glas-chipS: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff1f;
+  --glas-holi: linear-gradient(135deg, #e6b04a57, #e6b04a1f);
+  --glas-grid: #ffffff29;
+  --glas-btnS: inset 0 1.5px 1px #ffffff80, 0 7px 18px #0008;
+}
+html[data-farbe="bordeaux"].dark {
+  --glas-t: #ffc4d0;
+}
+html[data-farbe] :is(header.sticky, nav.bottom-0) {
+  -webkit-backdrop-filter: blur(7px) saturate(1.2) !important;
+  backdrop-filter: blur(7px) saturate(1.2) !important;
+}
+html[data-farbe]:not(.dark) :is(header.sticky, nav.bottom-0) {
+  background: linear-gradient(135deg, #ffffff94, #ffffff4d) !important;
+  box-shadow: var(--glas-cardS);
+}
+html[data-farbe].dark :is(header.sticky, nav.bottom-0) {
+  background: linear-gradient(135deg, #4b525099, #2428298c) !important;
+  box-shadow: var(--glas-cardS);
+}
+html[data-farbe] nav.bottom-0 a:not(.active) {
+  color: var(--glas-ink2);
+}
+html[data-farbe] .text-brand-700 {
+  color: var(--glas-t) !important;
+}
+html[data-farbe] .text-slate-400 {
+  color: var(--glas-ink2);
+}
+html[data-farbe] .organizer-calendar .fc .fc-day-today .fc-daygrid-day-number {
+  background: var(--glas-a);
+  color: #fff;
+}
+html[data-farbe] [style*="rgb(15, 118, 110)"] {
+  background: linear-gradient(160deg, var(--glas-a), var(--glas-b)) !important;
+  border-color: transparent !important;
+}
+html[data-farbe] main .border-2:has(svg) {
+  background: var(--glas-a) !important;
+  border-color: var(--glas-a) !important;
+}
+html[data-farbe].dark {
+  --glas-t: #9fe0ae;
+}
+html[data-farbe="bordeaux"].dark {
+  --glas-t: #ff9db3;
+}
+
+html[data-farbe="blau"] {
+  --glas-a: #33597f;
+  --glas-b: #1c3753;
+  --glas-t: #1f436a;
+}
+html[data-farbe="algengruen"]:not(.dark) {
+  --glas-ink2: #25352b;
+}
+html[data-farbe="bordeaux"]:not(.dark) {
+  --glas-ink2: #381b22;
+}
+html[data-farbe="blau"]:not(.dark) {
+  --glas-ink2: #1d2f42;
+}
+html[data-farbe="bordeaux"].dark {
+  --glas-ink2: #e3d5d8;
+}
+html[data-farbe="blau"].dark {
+  --glas-t: #9ccbf7;
+  --glas-ink2: #d3dde7;
+}
+html[data-farbe].dark.dark {
+  --color-brand-600: var(--glas-t);
+}
+html[data-farbe]:not(.dark) nav.bottom-0 {
+  background: linear-gradient(135deg, #fffffff2, #ffffffe0) !important;
+}
+html[data-farbe].dark nav.bottom-0 {
+  background: linear-gradient(135deg, #3b4241f5, #24282af0) !important;
+}
+html[data-farbe] nav.bottom-0 {
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+/* Dunkel: blaue Grautöne neutral, Flächen anthrazit */
+html[data-farbe].dark {
+  --color-white: #2b3033;
+  --color-slate-50: #23282a;
+  --color-slate-100: #3a4043;
+  --color-slate-200: #4a5154;
+  --color-slate-300: #646c70;
+  --color-slate-400: #a3abae;
+}
+/* PC: Seitenleiste und Kacheln */
+html[data-farbe]:not(.dark) nav.w-56 {
+  background: #ffffff8c;
+  border-color: #ffffff99;
+}
+html[data-farbe].dark nav.w-56 {
+  background: #1f2426a6;
+  border-color: #ffffff1a;
+}
+html[data-farbe] nav.w-56 {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html[data-farbe]:not(.dark) [data-tile-column] section {
+  background: #ffffff59;
+  border-color: #ffffff99;
+}
+html[data-farbe]:not(.dark) .bg-slate-100 {
+  background: #ffffff80;
+}
+html[data-farbe] .organizer-calendar .fc .fc-daygrid-more-link {
+  color: var(--glas-t);
+}
+/* Hover und Antippen: durchscheinende Tönung statt der deckenden Flächen des Standard-Designs.
+   Nur background-color, damit der Glasverlauf der Karten und Knöpfe erhalten bleibt. */
+html[data-farbe]:not(.dark) {
+  --glas-hover: color-mix(in srgb, var(--glas-a) 16%, transparent);
+  --color-brand-100: color-mix(in srgb, var(--glas-a) 25%, #fff);
+  --color-brand-800: var(--glas-b);
+}
+html[data-farbe].dark {
+  --glas-hover: #ffffff1f;
+  --color-brand-100: color-mix(in srgb, var(--glas-a) 60%, transparent);
+  --color-brand-800: var(--glas-t);
+}
+html[data-farbe] :is(.active\:bg-slate-50, .active\:bg-slate-100, .active\:bg-slate-200, .active\:bg-brand-50):active {
+  background-color: var(--glas-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-farbe]
+    :is(
+      .active\:bg-slate-50,
+      .active\:bg-slate-100,
+      .active\:bg-slate-200,
+      .active\:bg-brand-50,
+      .hover\:bg-slate-100
+    ):hover {
+    background-color: var(--glas-hover);
+  }
+}
+/* Abhaken: nur Kreis bzw. Kästchen tönen, nicht das eckige Feld dahinter */
+html[data-farbe] main button.shrink-0:has(> .border-2):is(:hover, :active) {
+  background-color: transparent;
+}
+html[data-farbe] main button.shrink-0:active > .border-2 {
+  border-color: var(--glas-t);
+  background-color: var(--glas-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-farbe] main button.shrink-0:hover > .border-2 {
+    border-color: var(--glas-t);
+    background-color: var(--glas-hover);
+    box-shadow: var(--glas-fieldS), 0 0 0 4px var(--glas-hover);
+  }
+}
+/* Hintergründe */
+html[data-farbe="algengruen"][data-muster="verlauf"]:not(.dark) body::before {
+  background-image: url("./muster/verlauf-algengruen-hell.svg");
+}
+html[data-farbe="algengruen"][data-muster="wellen"]:not(.dark) body::before {
+  background-image: url("./muster/wellen-algengruen-hell.svg");
+}
+html[data-farbe="algengruen"][data-muster="seide"]:not(.dark) body::before {
+  background-image: url("./muster/seide-algengruen-hell.svg");
+}
+html[data-farbe="algengruen"][data-muster="facetten"]:not(.dark) body::before {
+  background-image: url("./muster/facetten-algengruen-hell.svg");
+}
+html[data-farbe="algengruen"][data-muster="verlauf"].dark body::before {
+  background-image: url("./muster/verlauf-algengruen-dunkel.svg");
+}
+html[data-farbe="algengruen"][data-muster="wellen"].dark body::before {
+  background-image: url("./muster/wellen-algengruen-dunkel.svg");
+}
+html[data-farbe="algengruen"][data-muster="seide"].dark body::before {
+  background-image: url("./muster/seide-algengruen-dunkel.svg");
+}
+html[data-farbe="algengruen"][data-muster="facetten"].dark body::before {
+  background-image: url("./muster/facetten-algengruen-dunkel.svg");
+}
+html[data-farbe="blau"][data-muster="verlauf"]:not(.dark) body::before {
+  background-image: url("./muster/verlauf-blau-hell.svg");
+}
+html[data-farbe="blau"][data-muster="wellen"]:not(.dark) body::before {
+  background-image: url("./muster/wellen-blau-hell.svg");
+}
+html[data-farbe="blau"][data-muster="seide"]:not(.dark) body::before {
+  background-image: url("./muster/seide-blau-hell.svg");
+}
+html[data-farbe="blau"][data-muster="facetten"]:not(.dark) body::before {
+  background-image: url("./muster/facetten-blau-hell.svg");
+}
+html[data-farbe="blau"][data-muster="verlauf"].dark body::before {
+  background-image: url("./muster/verlauf-blau-dunkel.svg");
+}
+html[data-farbe="blau"][data-muster="wellen"].dark body::before {
+  background-image: url("./muster/wellen-blau-dunkel.svg");
+}
+html[data-farbe="blau"][data-muster="seide"].dark body::before {
+  background-image: url("./muster/seide-blau-dunkel.svg");
+}
+html[data-farbe="blau"][data-muster="facetten"].dark body::before {
+  background-image: url("./muster/facetten-blau-dunkel.svg");
+}
+html[data-farbe="bordeaux"][data-muster="verlauf"]:not(.dark) body::before {
+  background-image: url("./muster/verlauf-bordeaux-hell.svg");
+}
+html[data-farbe="bordeaux"][data-muster="wellen"]:not(.dark) body::before {
+  background-image: url("./muster/wellen-bordeaux-hell.svg");
+}
+html[data-farbe="bordeaux"][data-muster="seide"]:not(.dark) body::before {
+  background-image: url("./muster/seide-bordeaux-hell.svg");
+}
+html[data-farbe="bordeaux"][data-muster="facetten"]:not(.dark) body::before {
+  background-image: url("./muster/facetten-bordeaux-hell.svg");
+}
+html[data-farbe="bordeaux"][data-muster="verlauf"].dark body::before {
+  background-image: url("./muster/verlauf-bordeaux-dunkel.svg");
+}
+html[data-farbe="bordeaux"][data-muster="wellen"].dark body::before {
+  background-image: url("./muster/wellen-bordeaux-dunkel.svg");
+}
+html[data-farbe="bordeaux"][data-muster="seide"].dark body::before {
+  background-image: url("./muster/seide-bordeaux-dunkel.svg");
+}
+html[data-farbe="bordeaux"][data-muster="facetten"].dark body::before {
+  background-image: url("./muster/facetten-bordeaux-dunkel.svg");
+}

@@ -20,6 +20,12 @@
           document.documentElement.classList.add('dark')
           document.documentElement.style.colorScheme = 'dark'
         }
+        // Farbschema und Muster ebenfalls sofort setzen (Details: src/lib/design.ts)
+        var f = JSON.parse(localStorage.getItem('organizer.pref.farbe') || '"standard"')
+        if (f !== 'standard') {
+          document.documentElement.dataset.farbe = f
+          document.documentElement.dataset.muster = JSON.parse(localStorage.getItem('organizer.pref.muster') || '"verlauf"')
+        }
       } catch (e) {}
     </script>
   </head>

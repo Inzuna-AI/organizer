@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import { Button } from './Button'
 
@@ -28,7 +29,8 @@ export function ChoiceDialog<T extends string>({ open, title, message, choices, 
   }, [open, onChoose])
 
   if (!open) return null
-  return (
+  // Portal: In Karten mit Unschärfe (backdrop-filter, Glas-Designs) wäre „fixed“ nicht der ganze Bildschirm
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => onChoose(null)}>
       <div
         role="dialog"
@@ -52,6 +54,7 @@ export function ChoiceDialog<T extends string>({ open, title, message, choices, 
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
