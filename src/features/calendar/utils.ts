@@ -11,6 +11,18 @@ import { eventBackground } from '@/features/events'
 export type ColorMode = 'room' | 'person'
 export type CalendarView = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay'
 
+/** Klick auf einen Tag führt eine Ebene tiefer: Monat → Woche → Tag; im Tag (null) wird angelegt. */
+export function drillDown(view: CalendarView): CalendarView | null {
+  if (view === 'dayGridMonth') return 'timeGridWeek'
+  if (view === 'timeGridWeek') return 'timeGridDay'
+  return null
+}
+
+/** Scrollposition der Tagesansicht: eine Stunde vor der angeklickten Zeit, damit sie gut sichtbar ist */
+export function scrollTimeBefore(d: Date): string {
+  return `${pad(Math.max(0, d.getHours() - 1))}:00:00`
+}
+
 export const DEFAULT_TIMED_MIN = 30
 export const FALLBACK_COLOR = '#64748b'
 

@@ -20,10 +20,12 @@ import { eventActions, useEventsBetween } from '@/features/events'
 import { EventContent } from './components/EventContent'
 import { InboxStrip } from './components/InboxStrip'
 import {
+  drillDown,
   eventColor,
   eventsToCalendar,
   holidaysToCalendar,
   moveChange,
+  scrollTimeBefore,
   tasksToEvents,
   toLocalString,
   type CalendarEntry,
@@ -42,6 +44,12 @@ const COLOR_MODES: Array<{ key: ColorMode; label: string }> = [
   { key: 'room', label: 'Raum' },
   { key: 'person', label: 'Person' },
 ]
+
+const CLICK_HINT: Record<CalendarView, string> = {
+  dayGridMonth: 'auf einen Tag öffnet die Woche.',
+  timeGridWeek: 'auf einen Tag öffnet die Tagesansicht.',
+  timeGridDay: 'auf einen freien Platz legt einen Termin oder eine Aufgabe zu dieser Uhrzeit an.',
+}
 
 type Scope = 'one' | 'series'
 
@@ -102,12 +110,12 @@ export function CalendarPage() {
 
   const api = () => calRef.current?.getApi()
 
-  function setView(v: CalendarView) {
+  function setView(v: CalendarView, date?: Date, scrollTime = SCROLL_TIME) {
     setViewState(v)
     savePref('calendarView', v)
-    api()?.changeView(v)
+    api()?.changeView(v, date)
     // Nach dem Wechsel aus der Monatsansicht (Höhe „auto“) sonst bei 0 Uhr
-    requestAnimationFrame(() => api()?.scrollToTime(SCROLL_TIME))
+    requestAnimationFrame(() => api()?.scrollToTime(scrollTime))
   }
 
   function setMode(m: ColorMode) {
@@ -137,7 +145,10 @@ export function CalendarPage() {
     }
   }
 
+  /** Monat → Woche → Tag, erst in der Tagesansicht wird zur angeklickten Uhrzeit angelegt */
   function onDateClick(arg: DateClickArg) {
+    const deeper = drillDown(view)
+    if (deeper) return setView(deeper, arg.date, arg.allDay ? undefined : scrollTimeBefore(arg.date))
     const date = toLocalString(arg.date, true)
     const q = new URLSearchParams({ datum: date })
     if (!arg.allDay) q.set('uhrzeit', toLocalString(arg.date, false).slice(11))
@@ -260,7 +271,7 @@ export function CalendarPage() {
         </div>
 
         <div className="flex gap-2">
-          <Segmented options={VIEWS} value={view} onChange={setView} label="Ansicht" className="flex-1" />
+          <Segmented options={VIEWS} value={view} onChange={(v) => setView(v)} label="Ansicht" className="flex-1" />
           <Segmented options={COLOR_MODES} value={mode} onChange={setMode} label="Farbe nach" />
         </div>
 
@@ -306,6 +317,9 @@ export function CalendarPage() {
             }}
             datesSet={onDatesSet}
             dateClick={onDateClick}
+            // Datum im Monatsfeld bzw. Spaltenkopf der Woche: wie ein Klick auf den Tag
+            navLinks
+            navLinkDayClick={(date) => setView(drillDown(view) ?? view, date)}
             eventClick={onEventClick}
             eventDrop={onEventDrop}
             eventResize={onEventResize}
@@ -322,9 +336,10 @@ export function CalendarPage() {
           </span>
         </div>
         <p className="text-center text-xs text-slate-400">
+          {mouse ? 'Klick' : 'Tippen'} {CLICK_HINT[view]}{' '}
           {mouse
-            ? 'Klick auf einen freien Platz legt einen Termin oder eine Aufgabe an. Einträge mit der Maus verschieben, am unteren Rand in der Länge ziehen.'
-            : 'Tippen auf einen freien Platz legt einen Termin oder eine Aufgabe an. Zum Verschieben einen Eintrag lange drücken und ziehen.'}
+            ? 'Einträge mit der Maus verschieben, am unteren Rand in der Länge ziehen.'
+            : 'Zum Verschieben einen Eintrag lange drücken und ziehen.'}
         </p>
       </div>
 

@@ -1,7 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest'
 import type { CalEvent, Person, Room, Task } from '@/types/data'
 import { eventsBetween } from '@/lib/events'
-import { addMinutes, eventsToCalendar, FAMILY_COLOR, moveChange, taskToEvent, tasksToEvents, textColorFor, toLocalString, type EventContext } from './utils'
+import { addMinutes, drillDown, eventsToCalendar, FAMILY_COLOR, moveChange, scrollTimeBefore, taskToEvent, tasksToEvents, textColorFor, toLocalString, type EventContext } from './utils'
 
 const base = { updatedAt: '2026-11-19T10:00:00Z', deleted: false, createdBy: null, updatedBy: null }
 const room: Room = { ...base, id: 'r', name: 'Bad', color: '#0891b2', icon: '🛁', sortOrder: 1 }
@@ -136,5 +136,18 @@ describe('moveChange', () => {
       durationMin: 90,
     })
     expect(moveChange(s, true, null)).toEqual({ startAt: '2026-11-21', allDay: true })
+  })
+})
+
+describe('Klick auf einen Tag', () => {
+  it('führt vom Monat in die Woche, von der Woche in den Tag, im Tag wird angelegt', () => {
+    expect(drillDown('dayGridMonth')).toBe('timeGridWeek')
+    expect(drillDown('timeGridWeek')).toBe('timeGridDay')
+    expect(drillDown('timeGridDay')).toBeNull()
+  })
+
+  it('zeigt den Tag ab einer Stunde vor der angeklickten Zeit', () => {
+    expect(scrollTimeBefore(new Date(2026, 11, 26, 9, 45))).toBe('08:00:00')
+    expect(scrollTimeBefore(new Date(2026, 11, 26, 0, 30))).toBe('00:00:00')
   })
 })
