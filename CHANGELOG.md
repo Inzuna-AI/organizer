@@ -3,6 +3,11 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.6.0] – 2026-12-27
+
+### Neu
+- Neues App-Logo im Glas-Look: Haus mit Haken in Türkis, für Homescreen, Browser-Tab, Seitenleiste und das Statusleisten-Symbol der Benachrichtigungen (Android). Auf dem iPhone erscheint es erst, wenn die App vom Homescreen gelöscht und neu hinzugefügt wird. Dafür wird der Token noch einmal gebraucht
+
 ## [2.5.1] – 2026-12-26
 
 ### Geändert

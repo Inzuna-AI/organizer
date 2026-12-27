@@ -60,7 +60,7 @@ self.addEventListener('push', (event) => {
       self.registration.showNotification(payload.title, {
         body: payload.body,
         tag: payload.tag,
-        icon: 'icons/icon-192.png',
+        icon: 'icons/logo-glas-192.png',
         // Android: kleines Symbol in der Statusleiste, nur Form zählt (weiß auf transparent)
         badge: 'icons/badge-96.png',
         data: { url: payload.url ?? '' },

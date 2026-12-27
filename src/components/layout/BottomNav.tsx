@@ -54,7 +54,7 @@ export function SideNav() {
       aria-label="Hauptnavigation"
     >
       <p className="flex h-14 items-center gap-2 px-5 text-lg font-semibold">
-        <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="size-7 rounded-lg" />
+        <img src={`${import.meta.env.BASE_URL}icons/logo-glas-192.png`} alt="" className="size-7 rounded-lg" />
         Organizer
       </p>
       <ul className="space-y-1 px-3 py-3">

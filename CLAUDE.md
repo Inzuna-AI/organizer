@@ -331,7 +331,7 @@ organizer/
 │   ├── release.yml                # Bei Tag vX.Y.Z: Release mit ZIP + Changelog anlegen
 │   └── rollback.yml               # Manuell: eine archivierte Version online stellen
 ├── public/
-│   └── icons/                     # PWA-Icons 192/512 px, apple-touch-icon
+│   └── icons/                     # App-Logo (logo-glas-…) und Statusleisten-Symbol, erzeugt mit `npm run icons`
 ├── src/
 │   ├── main.tsx                   # Einstiegspunkt
 │   ├── App.tsx                    # Router + Layout

@@ -215,7 +215,7 @@ Hinweise zur Umsetzung:
 ## App-Badge und Statusleisten-Symbol (`v1.17.0`)
 - [x] Zahl am App-Symbol (iPhone): meine offenen Aufgaben heute + überfällige (auch Kind und ohne Zuständige), ohne Zeitraum-Aufgaben, ohne Termine
 - [x] Schalter pro Gerät (`notify.appBadge`, fehlt = an)
-- [x] Android: einfarbiges Statusleisten-Symbol `icons/badge-96.png` (weißes Haus auf transparent, `npm run icons`)
+- [x] Android: einfarbiges Statusleisten-Symbol `icons/badge-96.png` (weißes Haus mit ausgespartem Haken auf transparent, `npm run icons`)
 
 Hinweise zur Umsetzung:
 - Zählung `badgeCount` in `lib/slots.ts` (dorthin sind `slotsBetween`/`overdueSlots` aus `notify/common` umgezogen, dort weiter re-exportiert). Kein Raumfilter, kein „Nur meine“.
@@ -304,6 +304,11 @@ Hinweise zur Umsetzung:
 - Karten haben `backdrop-filter`: `fixed` gilt darin nur innerhalb der Karte. Dialoge deshalb per `createPortal` an `document.body` (`ChoiceDialog`, `TripListsDialog`).
 - Hover und Antippen nutzen `--glas-hover` (durchscheinend) statt der deckenden Farben; beim Abhaken wird nur der Kreis bzw. das Kästchen getönt.
 - Offen: `theme-color` (Statusleiste) richtet sich noch nach dem Standard-Design. Feiertagsnamen überdecken im Monat am Handy das Datum.
+
+## App-Logo (`v2.6.0`)
+- „Haus mit Haken“ im Glas-Look, immer Türkis (unabhängig vom Farbschema). Einzige Quelle ist `scripts/generate-icons.mjs`: `npm run icons` zeichnet das SVG und erzeugt daraus alle PNGs und `public/favicon.svg` (nur auf dem Mac, nutzt `qlmanage` und `sips`).
+- Die PNGs sind randlos und deckend, die Ecken rundet das Handy selbst ab. `maskable` hat ein kleineres Haus (sichere Zone für runde Symbole).
+- Bei einem neuen Logo die Dateinamen ändern (`logo-glas-…` in `vite.config.ts`, `index.html`, `sw.ts`, `BottomNav.tsx`), sonst übernimmt Android es nicht. Auf dem iPhone muss die App neu zum Homescreen hinzugefügt werden.
 
 ## Klick im Kalender (`v2.5.0`)
 - [x] Klick auf einen Tag: Monat → Woche → Tag, erst im Tag „Termin oder Aufgabe?“ mit Datum und Uhrzeit
