@@ -281,15 +281,12 @@ export interface IngredientNeed {
 }
 
 /**
- * Zutaten aller geplanten Gerichte von bis (inklusive), inklusive der verknüpften Grundrezepte;
- * gleiche Namen werden zusammengefasst. Herkunft ist immer das geplante Gericht.
+ * Zutaten der Gerichte, inklusive der verknüpften Grundrezepte; gleiche Namen werden zusammengefasst.
+ * Herkunft ist immer das Gericht selbst.
  */
-export function collectIngredients(meals: Meal[], recipes: Map<string, Recipe>, from: string, to: string): IngredientNeed[] {
+export function ingredientsOf(dishes: Recipe[], recipes: Map<string, Recipe>): IngredientNeed[] {
   const out = new Map<string, IngredientNeed>()
-  const days = [...mealsByDate(meals).values()].filter((m) => m.date >= from && m.date <= to).sort((a, b) => a.date.localeCompare(b.date))
-  for (const m of days) {
-    const r = m.recipeId ? recipes.get(m.recipeId) : null
-    if (!r) continue
+  for (const r of dishes) {
     const ingredients = [r, ...linkedBasics(r, recipes)].flatMap((x) => cleanIngredients(x.ingredients))
     for (const i of ingredients) {
       const key = normalize(i.name).replace(/\s+/g, ' ')
@@ -300,6 +297,13 @@ export function collectIngredients(meals: Meal[], recipes: Map<string, Recipe>, 
     }
   }
   return [...out.values()]
+}
+
+/** Zutaten aller geplanten Gerichte von bis (inklusive) */
+export function collectIngredients(meals: Meal[], recipes: Map<string, Recipe>, from: string, to: string): IngredientNeed[] {
+  const days = [...mealsByDate(meals).values()].filter((m) => m.date >= from && m.date <= to).sort((a, b) => a.date.localeCompare(b.date))
+  const dishes = days.map((m) => (m.recipeId ? recipes.get(m.recipeId) : undefined)).filter((r): r is Recipe => !!r)
+  return ingredientsOf(dishes, recipes)
 }
 
 /** Menge für den Einkaufszettel: „500 g + 250 g“ */

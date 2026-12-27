@@ -19,6 +19,7 @@ const UNDO_MS = 5000
 type Undo =
   | { kind: 'deleted' | 'later'; id: string; name: string }
   | { kind: 'moved'; name: string; to: string; before: ShoppingItem[] }
+  | { kind: 'forgotten'; name: string; before: ShoppingItem[] }
 
 type MoveHandler = (item: ShoppingItem, target: ShoppingList, input: { name: string; quantity: string; note: string }) => void
 
@@ -94,9 +95,15 @@ export function ShoppingPage() {
     if (before.length > 0) showUndo({ kind: 'moved', name: input.name.trim() || item.name, to: target.name, before })
   }
 
+  /** Vorschlag löschen, z. B. einen Schreibfehler */
+  function forget(name: string) {
+    const before = shoppingActions.forget(name)
+    if (before.length > 0) showUndo({ kind: 'forgotten', name, before })
+  }
+
   function onUndo() {
     if (!undo) return
-    if (undo.kind === 'moved') shoppingActions.revert(undo.before)
+    if (undo.kind === 'moved' || undo.kind === 'forgotten') shoppingActions.revert(undo.before)
     else if (undo.kind === 'deleted') shoppingActions.restore(undo.id)
     else shoppingActions.setLater(undo.id, false)
     setUndo(null)
@@ -151,6 +158,7 @@ export function ShoppingPage() {
         later={addLater}
         onLaterChange={setAddLater}
         onAdd={(input, reopenId, now) => shoppingActions.add(listId, input, reopenId, addLater && !now)}
+        onForget={forget}
       />
 
       <LayoutGroup>
@@ -314,7 +322,8 @@ export function ShoppingPage() {
             className="bottom-above-nav fixed right-4 left-4 z-30 mx-auto lg:left-60 flex max-w-md items-center gap-3 rounded-xl bg-slate-800 py-2 pr-2 pl-4 text-sm text-white shadow-lg dark:bg-slate-200"
           >
             <span className="min-w-0 flex-1 truncate">
-              „{undo.name}“ {undo.kind === 'deleted' ? 'gelöscht' : undo.kind === 'moved' ? `→ ${undo.to}` : '→ Nächster Einkauf'}
+              {undo.kind === 'forgotten' && 'Vorschlag '}„{undo.name}“{' '}
+              {undo.kind === 'deleted' || undo.kind === 'forgotten' ? 'gelöscht' : undo.kind === 'moved' ? `→ ${undo.to}` : '→ Nächster Einkauf'}
             </span>
             <button
               type="button"

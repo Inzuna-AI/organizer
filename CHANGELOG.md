@@ -3,6 +3,13 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.7.0] – 2026-12-27
+
+### Neu
+- Essen: Im Rezept bringt „🛒 Zutaten einkaufen“ nur die Zutaten dieses Gerichts (samt verknüpfter Grundrezepte) auf den Einkaufszettel. Vorher lässt sich abwählen, was schon zu Hause ist. Geht auch bei Grundrezepten
+- Kalender: In Monat, Woche und Tag blättert Wischen nach links oder rechts vor und zurück. Einträge verschiebt man weiterhin mit langem Drücken
+- Einkauf: Vorschläge beim Tippen lassen sich mit ✕ löschen, z. B. bei Schreibfehlern. Der Artikel verschwindet dann auch aus „Erledigt“, mit „Rückgängig“. Wird er später wieder eingetippt, wird er auch wieder vorgeschlagen
+
 ## [2.6.0] – 2026-12-27
 
 ### Neu

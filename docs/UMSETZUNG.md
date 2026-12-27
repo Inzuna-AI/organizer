@@ -316,6 +316,16 @@ Hinweise zur Umsetzung:
 Hinweise zur Umsetzung:
 - `drillDown` in `features/calendar/utils.ts` bestimmt die nächste Ansicht. Aus der Woche startet der Tag eine Stunde vor der angeklickten Zeit (`scrollTimeBefore`). Tageszahl und Spaltenkopf laufen über `navLinks`/`navLinkDayClick`.
 
+## Rezept einkaufen, Wischen im Kalender, Vorschläge löschen (`v2.7.0`)
+- [x] Rezept: „🛒 Zutaten einkaufen“ bringt nur dessen Zutaten auf den Einkaufszettel
+- [x] Kalender: Wischen nach links/rechts blättert in Monat, Woche und Tag
+- [x] Einkauf: Vorschläge mit ✕ löschen, mit „Rückgängig“
+
+Hinweise zur Umsetzung:
+- Rezept: gleiche Seite wie für die Woche, `/essen/einkaufen?gericht=<id>`. `ingredientsOf` (Gerichte inkl. Grundrezepte) ist die gemeinsame Grundlage, `collectIngredients` wählt nur die geplanten Gerichte aus. Ungespeicherte Änderungen im Formular speichert der Knopf vorher („Speichern & Zutaten einkaufen“). Bei neuen, noch nicht gespeicherten Rezepten fehlt er.
+- Wischen: `features/calendar/useSwipe.ts`, nur Touch. Sobald eine Bewegung klar waagerecht ist, wird ein `scroll`-Ereignis ausgelöst: FullCalendar bricht dann das Verschieben per langem Drücken und den Klick auf den Tag ab (`wasTouchScroll`). Beginnt das Verschieben zuerst (350 ms halten), bricht `eventDragStart` das Wischen ab. 24 px am Bildschirmrand bleiben der Zurück-Geste des Handys. `touch-action` in `calendar.css`, sonst übernimmt der Browser die Geste.
+- Vorschläge: `planForget` setzt bei allen früheren Artikeln des Namens (alle Listen) `noSuggest` und löscht abgehakte. Ein Merker ist nötig, weil Vorschläge auch aus Tombstones kommen. Vorschläge aus „Nächster Einkauf“ haben kein ✕, sie werden noch gebraucht.
+
 ## PC-Ansicht (`v1.11.0`)
 - [x] Ab 1024 px (Tailwind `lg:`) Seitenleiste statt unterer Leiste, Inhalt breiter; Handy unverändert, gleiche Daten und gleicher Sync
 - [x] Kalender volle Breite mit Inbox-Spalte, Stundenplan Mo–Fr nebeneinander, Heute als Kacheln (seit `v1.20.0`, vorher zweispaltig), Notizen/Gerichte/Wochenplan als Raster

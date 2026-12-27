@@ -9,6 +9,7 @@ import {
   EMPTY_FILTER,
   EMPTY_RECIPE,
   filterRecipes,
+  ingredientsOf,
   joinQuantities,
   kindIcon,
   lastEatenLabel,
@@ -224,6 +225,13 @@ describe('Grundrezepte', () => {
     ingredients: [{ id: 'j4', name: 'Nudeln', quantity: '500 g' }],
   })
   const map = new Map([sauce, oldBasic, pasta, lachs].map((r) => [r.id, r]))
+
+  it('Zutaten eines einzelnen Rezepts inklusive Grundrezepte', () => {
+    const need = ingredientsOf([pasta], map)
+    expect(need.map((n) => n.name)).toEqual(['Nudeln', 'Tomaten', 'Zwiebel'])
+    expect(need[1]).toMatchObject({ quantities: ['1 Dose'], recipes: ['Nudeln mit Tomatensauce'] })
+    expect(ingredientsOf([sauce], map).map((n) => n.name)).toEqual(['Tomaten', 'Zwiebel'])
+  })
 
   it('verknüpfte Grundrezepte: nur nicht gelöschte Grundrezepte', () => {
     expect(linkedBasics(pasta, map).map((r) => r.id)).toEqual(['b1'])

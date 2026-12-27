@@ -267,3 +267,17 @@ export function moveChange(start: Date, allDay: boolean, end: Date | null, resiz
   if (resized && end && !allDay) change.durationMin = Math.max(5, Math.round((end.getTime() - start.getTime()) / 60000))
   return change
 }
+
+// ---------- Wischen zum Blättern ----------
+
+/** Richtung einer Berührung: waagerecht nur, wenn deutlich; null = noch nicht entschieden */
+export function swipeAxis(dx: number, dy: number): 'x' | 'y' | null {
+  if (Math.hypot(dx, dy) < 10) return null
+  return Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : 'y'
+}
+
+/** Nach links = weiter (1), nach rechts = zurück (-1), zu kurz = null */
+export function swipeResult(dx: number): 1 | -1 | null {
+  if (Math.abs(dx) < 50) return null
+  return dx < 0 ? 1 : -1
+}

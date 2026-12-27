@@ -158,6 +158,8 @@ export interface ShoppingItem extends BaseRecord {
   sortOrder: number
   /** Zurückgestellt für den nächsten Einkauf (optional, seit v1.7.0); fehlt = aktuelle Liste */
   later?: boolean
+  /** Name nicht mehr vorschlagen (optional, seit v2.7.0); fehlt = wird vorgeschlagen */
+  noSuggest?: boolean
 }
 
 /** Tabelle in einer Notiz: `rows[0]` ist die Kopfzeile, alle Zeilen sind gleich lang */

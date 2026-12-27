@@ -135,3 +135,9 @@
 .dark .organizer-calendar .cal-holiday-num {
   color: #fcd34d;
 }
+
+/* Waagerechtes Wischen blättert (useSwipe), der Browser übernimmt nur Scrollen und Zoomen */
+.organizer-calendar .cal-swipe,
+.organizer-calendar .cal-swipe * {
+  touch-action: pan-y pinch-zoom;
+}

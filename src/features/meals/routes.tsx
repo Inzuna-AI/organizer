@@ -39,6 +39,7 @@ import {
   EMPTY_FILTER,
   EMPTY_RECIPE,
   filterRecipes,
+  ingredientsOf,
   joinQuantities,
   kindIcon,
   lastEatenLabel,
@@ -702,6 +703,7 @@ function RecipeEditor() {
   const usage = useUsage(today)
   const basics = useBasics()
   const all = useAllRecipes()
+  const recipeMap = useRecipeMap()
   const set = (changes: Partial<RecipeDraft>) => setDraft((d) => ({ ...d, ...changes }))
   const planFor = basic ? null : params.get('fuer')
   const usedBy = recipe && basic ? dishesUsing(recipe.id, all) : []
@@ -725,6 +727,22 @@ function RecipeEditor() {
 
   const u = recipe ? usage.get(recipe.id) : undefined
 
+  // „Auf den Einkaufszettel“: Zutaten im Formular plus verknüpfte Grundrezepte
+  const canShop = !!recipe && ingredientsOf([{ ...recipe, ...draft }], recipeMap).length > 0
+  const dirty = !!recipe && JSON.stringify(draft) !== JSON.stringify(toDraft(recipe))
+
+  function shop() {
+    if (!recipe || !draft.title.trim()) return
+    if (dirty) recipeActions.save(recipe.id, draft)
+    navigate(`/essen/einkaufen?gericht=${recipe.id}`)
+  }
+
+  const shopButton = canShop && (
+    <Button variant="secondary" block onClick={shop} disabled={!draft.title.trim()}>
+      🛒 {dirty ? 'Speichern & Zutaten einkaufen' : 'Zutaten einkaufen'}
+    </Button>
+  )
+
   return (
     <form
       className="space-y-5 p-4"
@@ -743,6 +761,7 @@ function RecipeEditor() {
       />
       {basic && <p className="-mt-3 text-xs text-slate-500">🥣 Grundrezept: lässt sich mit Gerichten verknüpfen, wird aber nicht selbst geplant.</p>}
       <IngredientEditor items={draft.ingredients} onChange={(ingredients) => set({ ingredients })} />
+      {basic && shopButton}
       {!basic && (
         <>
           <BasicLinker
@@ -750,6 +769,7 @@ function RecipeEditor() {
             basics={basics.filter((b) => b.id !== recipe?.id)}
             onChange={(basicIds) => set({ basicIds })}
           />
+          {shopButton}
           <CategoryPicker label="Art" options={kinds} value={draft.kind} onChange={(kind) => set({ kind })} icon={kindIcon} />
           <CategoryPicker label="Beilage" options={sides} value={draft.side} onChange={(side) => set({ side })} />
           <RatingPicker label="Zeit" labels={SPEED_LABELS} value={draft.speed} onChange={(speed) => set({ speed })} />
@@ -855,18 +875,24 @@ function RecipeEditor() {
 
 // ---------- Zutaten einkaufen ----------
 
+/** /essen/einkaufen: `?gericht=<id>` = nur dieses Rezept, sonst alle geplanten Gerichte `?von=&bis=` */
 export function MealShoppingPage() {
   const [params] = useSearchParams()
   const today = berlinDateString()
   const from = isDate(params.get('von')) ? params.get('von')! : today
   const to = isDate(params.get('bis')) ? params.get('bis')! : addDays(weekStart(from), 6)
-  const goBack = useGoBack(`/essen?woche=${weekStart(from)}`)
+  const recipeId = params.get('gericht')
+  const recipe = useRecipe(recipeId)
+  const goBack = useGoBack(recipeId ? `/essen/gerichte/${recipeId}` : `/essen?woche=${weekStart(from)}`)
   const meals = useAllMeals()
   const byDate = useMealsByDate()
   const recipes = useRecipeMap()
   const lists = useShoppingLists()
   const items = useAllShoppingItems()
-  const needs = useMemo(() => collectIngredients(meals, recipes, from, to), [meals, recipes, from, to])
+  const needs = useMemo(
+    () => (recipeId ? ingredientsOf(recipe ? [recipe] : [], recipes) : collectIngredients(meals, recipes, from, to)),
+    [recipeId, recipe, meals, recipes, from, to],
+  )
 
   const [listId, setListIdState] = useState<string | null>(() => loadPref<string | null>('mealsShoppingList', null))
   const activeList = lists.find((l) => l.id === listId) ?? lists[0] ?? null
@@ -902,7 +928,7 @@ export function MealShoppingPage() {
             Zum Einkaufszettel
           </Link>
           <Button variant="secondary" onClick={goBack}>
-            Zurück zum Wochenplan
+            {recipeId ? 'Zurück zum Rezept' : 'Zurück zum Wochenplan'}
           </Button>
         </div>
       </div>
@@ -913,16 +939,18 @@ export function MealShoppingPage() {
     <div className="space-y-4 p-4">
       <div>
         <h2 className="text-lg font-semibold">
-          {formatDay(from, today)} bis {formatDay(to, today)}
+          {recipeId ? (recipe?.title ?? 'Rezept') : `${formatDay(from, today)} bis ${formatDay(to, today)}`}
         </h2>
-        <p className="text-sm text-slate-500">
-          {planned.map((m) => `${weekdayShort(m.date)}: ${mealTitle(m, recipes)}`).join(' · ') || 'Nichts geplant'}
-        </p>
+        {!recipeId && (
+          <p className="text-sm text-slate-500">
+            {planned.map((m) => `${weekdayShort(m.date)}: ${mealTitle(m, recipes)}`).join(' · ') || 'Nichts geplant'}
+          </p>
+        )}
       </div>
 
       {needs.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-          Für diesen Zeitraum sind keine Gerichte mit Zutaten geplant.
+          {recipeId ? 'Dieses Rezept hat keine Zutaten.' : 'Für diesen Zeitraum sind keine Gerichte mit Zutaten geplant.'}
         </p>
       ) : (
         <>
@@ -951,8 +979,7 @@ export function MealShoppingPage() {
                       <span className="font-medium">{n.name}</span>
                       {n.quantities.length > 0 && <span className="text-slate-500"> · {joinQuantities(n.quantities)}</span>}
                       <span className="block truncate text-xs text-slate-500">
-                        {already ? '✓ steht schon auf der Liste · ' : ''}
-                        {n.recipes.join(', ')}
+                        {[already && '✓ steht schon auf der Liste', !recipeId && n.recipes.join(', ')].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                   </label>

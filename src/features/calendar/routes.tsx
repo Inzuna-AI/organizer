@@ -32,6 +32,7 @@ import {
   type CalendarView,
   type ColorMode,
 } from './utils'
+import { useSwipe } from './useSwipe'
 import './calendar.css'
 
 const VIEWS: Array<{ key: CalendarView; label: string }> = [
@@ -109,6 +110,21 @@ export function CalendarPage() {
   const inbox = useMemo(() => tasks.filter((t) => !t.deleted && t.status === 'open' && isInbox(t)), [tasks])
 
   const api = () => calRef.current?.getApi()
+
+  // Wischen blättert wie ‹ ›; der neue Zeitraum gleitet kurz aus der Wischrichtung herein
+  const swipeRef = useRef<HTMLDivElement>(null)
+  const swipe = useSwipe(swipeRef, (dir) => {
+    if (dir === 1) api()?.next()
+    else api()?.prev()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    swipeRef.current?.animate(
+      [
+        { transform: `translateX(${dir * 48}px)`, opacity: 0.3 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    )
+  })
 
   function setView(v: CalendarView, date?: Date, scrollTime = SCROLL_TIME) {
     setViewState(v)
@@ -278,53 +294,57 @@ export function CalendarPage() {
         {!wide && <InboxStrip tasks={inbox} colorOf={colorOf} />}
 
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <FullCalendar
-            ref={calRef}
-            plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-            initialView={view}
-            initialDate={initialDate}
-            locale={deLocale}
-            timeZone="local"
-            firstDay={1}
-            headerToolbar={false}
-            height={view === 'dayGridMonth' ? 'auto' : wide ? 'max(32rem, calc(100dvh - 19rem))' : 'calc(100dvh - 22.5rem)'}
-            events={events}
-            eventContent={EventContent}
-            eventDisplay="block"
-            editable
-            droppable
-            longPressDelay={LONG_PRESS_MS}
-            eventLongPressDelay={LONG_PRESS_MS}
-            selectLongPressDelay={LONG_PRESS_MS}
-            dayMaxEvents={wide ? 6 : 3}
-            slotEventOverlap={false}
-            nowIndicator
-            scrollTime={SCROLL_TIME}
-            slotDuration="00:30:00"
-            snapDuration="00:15:00"
-            defaultTimedEventDuration="00:30:00"
-            allDayText="ganzt."
-            dayHeaderContent={DayHeader}
-            slotLabelFormat={{
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            }}
-            eventTimeFormat={{
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            }}
-            datesSet={onDatesSet}
-            dateClick={onDateClick}
-            // Datum im Monatsfeld bzw. Spaltenkopf der Woche: wie ein Klick auf den Tag
-            navLinks
-            navLinkDayClick={(date) => setView(drillDown(view) ?? view, date)}
-            eventClick={onEventClick}
-            eventDrop={onEventDrop}
-            eventResize={onEventResize}
-            eventReceive={onEventReceive}
-          />
+          <div ref={swipeRef} className="cal-swipe" {...swipe.handlers}>
+            <FullCalendar
+              ref={calRef}
+              plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+              initialView={view}
+              initialDate={initialDate}
+              locale={deLocale}
+              timeZone="local"
+              firstDay={1}
+              headerToolbar={false}
+              height={view === 'dayGridMonth' ? 'auto' : wide ? 'max(32rem, calc(100dvh - 19rem))' : 'calc(100dvh - 22.5rem)'}
+              events={events}
+              eventContent={EventContent}
+              eventDisplay="block"
+              editable
+              droppable
+              longPressDelay={LONG_PRESS_MS}
+              eventLongPressDelay={LONG_PRESS_MS}
+              selectLongPressDelay={LONG_PRESS_MS}
+              dayMaxEvents={wide ? 6 : 3}
+              slotEventOverlap={false}
+              nowIndicator
+              scrollTime={SCROLL_TIME}
+              slotDuration="00:30:00"
+              snapDuration="00:15:00"
+              defaultTimedEventDuration="00:30:00"
+              allDayText="ganzt."
+              dayHeaderContent={DayHeader}
+              slotLabelFormat={{
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              }}
+              eventTimeFormat={{
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              }}
+              datesSet={onDatesSet}
+              dateClick={onDateClick}
+              // Datum im Monatsfeld bzw. Spaltenkopf der Woche: wie ein Klick auf den Tag
+              navLinks
+              navLinkDayClick={(date) => setView(drillDown(view) ?? view, date)}
+              eventClick={onEventClick}
+              eventDrop={onEventDrop}
+              eventResize={onEventResize}
+              eventReceive={onEventReceive}
+              eventDragStart={swipe.cancel}
+              eventResizeStart={swipe.cancel}
+            />
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500">
           <span className="flex items-center gap-1.5">
@@ -339,7 +359,7 @@ export function CalendarPage() {
           {mouse ? 'Klick' : 'Tippen'} {CLICK_HINT[view]}{' '}
           {mouse
             ? 'Einträge mit der Maus verschieben, am unteren Rand in der Länge ziehen.'
-            : 'Zum Verschieben einen Eintrag lange drücken und ziehen.'}
+            : 'Wischen nach links oder rechts blättert. Zum Verschieben einen Eintrag lange drücken und ziehen.'}
         </p>
       </div>
 

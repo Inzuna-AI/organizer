@@ -1,7 +1,7 @@
 ﻿import { describe, expect, it } from 'vitest'
 import type { CalEvent, Person, Room, Task } from '@/types/data'
 import { eventsBetween } from '@/lib/events'
-import { addMinutes, drillDown, eventsToCalendar, FAMILY_COLOR, moveChange, scrollTimeBefore, taskToEvent, tasksToEvents, textColorFor, toLocalString, type EventContext } from './utils'
+import { addMinutes, drillDown, eventsToCalendar, FAMILY_COLOR, moveChange, scrollTimeBefore, swipeAxis, swipeResult, taskToEvent, tasksToEvents, textColorFor, toLocalString, type EventContext } from './utils'
 
 const base = { updatedAt: '2026-11-19T10:00:00Z', deleted: false, createdBy: null, updatedBy: null }
 const room: Room = { ...base, id: 'r', name: 'Bad', color: '#0891b2', icon: '🛁', sortOrder: 1 }
@@ -149,5 +149,20 @@ describe('Klick auf einen Tag', () => {
   it('zeigt den Tag ab einer Stunde vor der angeklickten Zeit', () => {
     expect(scrollTimeBefore(new Date(2026, 11, 26, 9, 45))).toBe('08:00:00')
     expect(scrollTimeBefore(new Date(2026, 11, 26, 0, 30))).toBe('00:00:00')
+  })
+})
+
+describe('Wischen', () => {
+  it('waagerecht nur, wenn deutlich, sonst Scrollen', () => {
+    expect(swipeAxis(5, 3)).toBeNull()
+    expect(swipeAxis(-20, 5)).toBe('x')
+    expect(swipeAxis(12, 12)).toBe('y')
+    expect(swipeAxis(2, -30)).toBe('y')
+  })
+
+  it('links = weiter, rechts = zurück, kurz = nichts', () => {
+    expect(swipeResult(-80)).toBe(1)
+    expect(swipeResult(80)).toBe(-1)
+    expect(swipeResult(-30)).toBeNull()
   })
 })

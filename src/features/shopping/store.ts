@@ -11,6 +11,7 @@ import {
   listCounts,
   nextOpenSortOrder,
   planAdd,
+  planForget,
   planMove,
   reorderChanges,
   sortLists,
@@ -105,6 +106,7 @@ export const shoppingActions = {
             sortOrder,
             quantity: input.quantity?.trim() || i.quantity,
             note: input.note?.trim() || i.note,
+            noSuggest: undefined,
           })),
         }
       }
@@ -204,7 +206,23 @@ export const shoppingActions = {
     return before
   },
 
-  /** „Rückgängig“ nach dem Verschieben: alten Stand wiederherstellen (mit neuem Zeitstempel) */
+  /** Vorschlag löschen (z. B. Schreibfehler). Gibt den alten Stand zurück (für „Rückgängig“). */
+  forget(name: string): ShoppingItem[] {
+    const me = currentPersonId()
+    let before: ShoppingItem[] = []
+    updateData((d) => {
+      const changes = planForget(d.shoppingItems, name)
+      if (changes.size === 0) return d
+      before = d.shoppingItems.filter((i) => changes.has(i.id))
+      return {
+        ...d,
+        shoppingItems: d.shoppingItems.map((i) => (changes.has(i.id) ? touch(i, me, changes.get(i.id)) : i)),
+      }
+    })
+    return before
+  },
+
+  /** „Rückgängig“ nach dem Verschieben oder dem Löschen eines Vorschlags: alten Stand wiederherstellen (mit neuem Zeitstempel) */
   revert(before: ShoppingItem[]) {
     const me = currentPersonId()
     const old = new Map(before.map((i) => [i.id, i]))

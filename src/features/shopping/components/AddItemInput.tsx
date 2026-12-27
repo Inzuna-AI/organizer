@@ -10,13 +10,15 @@ interface Props {
   onLaterChange: (later: boolean) => void
   /** `now` = auf jeden Fall auf die aktuelle Liste (Vorschlag aus „Nächster Einkauf“) */
   onAdd: (input: { name: string; quantity: string; note: string }, reopenId: string | null, now?: boolean) => void
+  /** Vorschlag löschen (z. B. Schreibfehler) */
+  onForget: (name: string) => void
 }
 
 const inputClass =
   'block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100'
 
 /** Eingabefeld oben: Enter fügt hinzu, das Feld bleibt fokussiert. Mit Vorschlägen beim Tippen. */
-export function AddItemInput({ listId, items, later, onLaterChange, onAdd }: Props) {
+export function AddItemInput({ listId, items, later, onLaterChange, onAdd, onForget }: Props) {
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
   const [note, setNote] = useState('')
@@ -132,12 +134,12 @@ export function AddItemInput({ listId, items, later, onLaterChange, onAdd }: Pro
           aria-label="Vorschläge"
         >
           {suggestions.map((s) => (
-            <li key={s.name}>
+            <li key={s.name} className="flex items-stretch">
               <button
                 type="button"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={() => pick(s)}
-                className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-slate-100"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 pl-3 pr-1 text-left active:bg-slate-100"
               >
                 <span className="flex-1 truncate">{s.name}</span>
                 {s.quantity && <span className="text-sm text-slate-500">{s.quantity}</span>}
@@ -145,6 +147,24 @@ export function AddItemInput({ listId, items, later, onLaterChange, onAdd }: Pro
                   {s.later ? 'aus Nächster Einkauf' : s.reopenId ? 'wieder auf die Liste' : 'neu'}
                 </span>
               </button>
+              {/* „Nächster Einkauf“ wird noch gebraucht: dort nichts zu löschen */}
+              {s.later ? (
+                <span className="w-11 shrink-0" />
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Vorschlag „${s.name}“ löschen`}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onForget(s.name)
+                    // Tastatur und Vorschläge offen lassen
+                    nameRef.current?.focus()
+                  }}
+                  className="flex w-11 shrink-0 items-center justify-center text-slate-400 active:bg-slate-100"
+                >
+                  ✕
+                </button>
+              )}
             </li>
           ))}
         </ul>

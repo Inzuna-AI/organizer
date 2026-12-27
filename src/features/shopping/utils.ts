@@ -112,6 +112,7 @@ export function suggest(items: ShoppingItem[], listId: string, query: string, li
     const key = nameKey(i.name)
     if (!key || openKeys.has(key) || key === q) continue
     if (!i.deleted && !i.checked && !i.later) continue
+    if (i.noSuggest) continue
     const pos = key.indexOf(q)
     if (pos < 0) continue
     const wordStart = pos === 0 || key[pos - 1] === ' ' || key[pos - 1] === '-'
@@ -135,6 +136,22 @@ export function suggest(items: ShoppingItem[], listId: string, query: string, li
     .sort((a, b) => a.score - b.score || b.when.localeCompare(a.when))
     .slice(0, limit)
     .map((x) => x.s)
+}
+
+/**
+ * Vorschlag löschen: betrifft alle früheren Artikel dieses Namens, egal auf welcher Liste. Abgehakte verschwinden
+ * dabei auch aus „Erledigt“. Was noch gebraucht wird (offen, „Nächster Einkauf“), bleibt stehen.
+ * Ergebnis: Änderungen je Datensatz.
+ */
+export function planForget(items: ShoppingItem[], name: string): Map<string, Partial<ShoppingItem>> {
+  const key = nameKey(name)
+  const changes = new Map<string, Partial<ShoppingItem>>()
+  for (const i of items) {
+    if (nameKey(i.name) !== key || i.noSuggest) continue
+    if (i.deleted || i.checked) changes.set(i.id, { deleted: true, noSuggest: true })
+    else if (i.later) changes.set(i.id, { noSuggest: true })
+  }
+  return changes
 }
 
 /**

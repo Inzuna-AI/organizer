@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ShoppingItem, ShoppingList } from '@/types/data'
-import { listCounts, tripChoices, nameKey, nextOpenSortOrder, planAdd, planMove, previewLists, reorderChanges, splitItems, suggest } from './utils'
+import { listCounts, tripChoices, nameKey, nextOpenSortOrder, planAdd, planForget, planMove, previewLists, reorderChanges, splitItems, suggest } from './utils'
 
 let n = 0
 function item(p: Partial<ShoppingItem>): ShoppingItem {
@@ -127,6 +127,33 @@ describe('suggest', () => {
     const s = suggest(dup, 'L', 'ei')
     expect(s).toHaveLength(1)
     expect(s[0].reopenId).toBe('b')
+  })
+})
+
+describe('planForget', () => {
+  const items = [
+    item({ id: 'a', name: 'Mlich', checked: true, checkedAt: '2026-11-18T10:00:00Z' }),
+    item({ id: 'b', name: 'mlich ', deleted: true, listId: 'X' }),
+    item({ id: 'c', name: 'Mlich', later: true, listId: 'X' }),
+    item({ id: 'd', name: 'Mlich', listId: 'Y' }),
+    item({ id: 'e', name: 'Milch', checked: true, checkedAt: '2026-11-18T10:00:00Z' }),
+  ]
+  const changes = planForget(items, 'Mlich')
+  const after = items.map((i) => ({ ...i, ...changes.get(i.id) }))
+
+  it('Vorschlag verschwindet, andere Namen bleiben', () => {
+    expect(suggest(items, 'L', 'm').map((s) => s.name)).toContain('Mlich')
+    expect(suggest(after, 'L', 'm').map((s) => s.name)).toEqual(['Milch'])
+  })
+
+  it('offene und zurückgestellte Artikel bleiben auf ihrer Liste', () => {
+    expect(changes.has('d')).toBe(false)
+    expect(after.filter((i) => !i.deleted).map((i) => i.id)).toEqual(['c', 'd', 'e'])
+  })
+
+  it('neu eingetippt und abgehakt wird der Name wieder vorgeschlagen', () => {
+    const again = [...after, item({ id: 'n', name: 'Mlich', checked: true, checkedAt: '2026-11-20T10:00:00Z' })]
+    expect(suggest(again, 'L', 'ml').map((s) => s.reopenId)).toEqual(['n'])
   })
 })
 

@@ -184,6 +184,7 @@ Jeder Datensatz hat `id` (UUID), `updatedAt` (ISO-Zeitstempel), `deleted` (bool)
 - `tasks[].shopping` (optional, seit v2.1.0): `true` = Zeitraum- oder Daueraufgabe ist ein Einkauf. Beim Vornehmen für heute werden Einkaufslisten gewählt und stehen in `plannedFor.listIds` (gelten also nur an diesem Tag). Fehlt = nein (nie `false` speichern).
 - `persons[].child` (optional, seit v1.16.0): `true` = Kind ohne eigenes Gerät. Seine Aufgaben/Termine zählen bei allen als „meine“ (App: `mineOnly`, Termine `involves(…, shared)`; notify: `relevant`/`involves` mit `sharedPersonIds`). Fehlt = normale Person.
 - `shoppingItems[].later` (optional, seit v1.7.0): `true` = liegt unter „Nächster Einkauf“. Fehlt/`false` = aktuelle Liste.
+- `shoppingItems[].noSuggest` (optional, seit v2.7.0): `true` = Name nicht mehr vorschlagen (Vorschlag mit ✕ gelöscht, meist an einem Tombstone). Fehlt = wird vorgeschlagen.
 - `tasks[].period` (optional, seit v1.4.0): `week` | `month` | `quarter` | `half` | `year` = Aufgabe mit Zeitraum statt festem Tag. `startAt` ist dann der erste Tag des Zeitraums (ganztägig; bei Serien ab Erledigung ein beliebiger Tag), eine Serie hat `FREQ=WEEKLY;BYDAY=MO` bzw. `FREQ=MONTHLY;INTERVAL=<Monate>`. Fehlt/`null` = fester Tag.
 - `devices[].notify.dueReminder`: Erinnerungen auf diesem Gerät an/aus. `dueReminderMinutesBefore` wird seit v1.3.0 nicht mehr verwendet. `quietHours` kann `null` sein (keine Ruhezeiten).
 - `devices[].testRequestedAt` (optional): Ändert sich der Wert, schickt `notify-on-change` eine Testbenachrichtigung an dieses Gerät.
@@ -454,9 +455,9 @@ Alle geplanten Phasen sind abgeschlossen. Funktionen und Details zur Umsetzung s
 | `setup`, `settings`, Sync, Suche, Dark Mode, Backup | Phase 1, Phase 5 |
 | `tasks`, `rooms`, `persons` | Phase 2, Phase 4 (Wiederholungen), Aufgaben mit Zeitraum, Zeitraum ab Erledigung, Zeitraum-Aufgaben für heute vornehmen, Daueraufgaben, Einkauf für heute, Rückgängig nach dem Abhaken, Sortierung und Kinder |
 | `today` | Komfort, Sortierung und Kinder, Zeitraum-Aufgaben für heute vornehmen, PC-Ansicht (Kacheln) |
-| `calendar`, `events`, `timetable` | Phase 3, Klick im Kalender, Termine im Kalender, Notizen und Feiertage, Stundenplan |
-| `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren, Einkauf für heute |
-| `meals` | Essensplaner, Stundenplan (Zutaten-Eingabe), Tiefkühlfach |
+| `calendar`, `events`, `timetable` | Phase 3, Klick im Kalender, Rezept einkaufen, Wischen im Kalender, Vorschläge löschen, Termine im Kalender, Notizen und Feiertage, Stundenplan |
+| `shopping` | Phase 2b, Nächster Einkauf, Einkaufslisten sortieren, Einkauf für heute, Vorschläge löschen |
+| `meals` | Essensplaner, Rezept einkaufen, Stundenplan (Zutaten-Eingabe), Tiefkühlfach |
 | `notes` | Notizen und Feiertage, Einkaufslisten sortieren … Tabellen in Notizen |
 | `notifications`, `src/notify` | Phase 6, Erinnerungen zu festen Uhrzeiten, Nächster Einkauf und Zeitraum-Erinnerungen, App-Badge |
 | Layout, PC, Farbschemas | PC-Ansicht, Farbschemas und Muster |
