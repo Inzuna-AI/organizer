@@ -1,0 +1,1 @@
+export { RoomMapPage } from './routes'

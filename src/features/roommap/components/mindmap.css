@@ -1,0 +1,161 @@
+/* Mindmap im Glas-Look. Mit Farbschema kommen Farben und Hintergrund aus styles/design.css,
+   im Standard-Design bringt die Seite ihren eigenen farbigen Hintergrund und eigene --glas-Werte mit. */
+.mindmap {
+  position: relative;
+  height: calc(100dvh - 19.5rem);
+  min-height: 20rem;
+  color: var(--glas-ink);
+}
+@media (min-width: 1024px) {
+  .mindmap {
+    height: calc(100dvh - 11.5rem);
+  }
+}
+html:not([data-farbe]) .mindmap {
+  --glas-ink: #0b2b28;
+  --glas-ink2: #35524e;
+  --glas-card: linear-gradient(135deg, #ffffffd9, #ffffff80 50%, #ffffffa6);
+  --glas-cardS:
+    inset 0 1.5px 1px #fff, inset 0 0 0 1px #ffffff99, 0 6px 16px #0b4a4429;
+  --glas-thumb: linear-gradient(#fffffff2, #ffffffb3);
+  --glas-thumbS: inset 0 1px 0 #fff, 0 3px 8px #0b4a4433;
+  background:
+    radial-gradient(circle at 12% 8%, #7fd3c4, transparent 48%),
+    radial-gradient(circle at 90% 90%, #6cc0d0, transparent 50%), #dcefeb;
+  border-radius: 22px;
+}
+html:not([data-farbe]).dark .mindmap {
+  --glas-ink: #f2fffc;
+  --glas-ink2: #b5cdc8;
+  --glas-card: linear-gradient(135deg, #ffffff38, #ffffff14 50%, #ffffff24);
+  --glas-cardS:
+    inset 0 1.5px 1px #ffffff73, inset 0 0 0 1px #ffffff1f, 0 8px 18px #0007;
+  --glas-thumb: linear-gradient(#ffffff4d, #ffffff26);
+  --glas-thumbS: inset 0 1px 0 #ffffff66, 0 3px 8px #0006;
+  background:
+    radial-gradient(circle at 12% 8%, #14544b, transparent 50%),
+    radial-gradient(circle at 90% 90%, #123f4d, transparent 50%), #071614;
+}
+.mindmap-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.mindmap-frame:active {
+  cursor: grabbing;
+}
+html[data-farbe] .mindmap-frame {
+  box-shadow: var(--glas-trackS);
+  background: var(--glas-track);
+  /* Muster einmal für die ganze Fläche weichzeichnen, damit es hinter der Schrift nicht stört */
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.mindmap-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.mindmap-stage > svg {
+  position: absolute;
+  inset: 0;
+}
+/* Ast zum Raum: breit, aber blass, schimmert durch das Glas der Felder davor */
+.mindmap-trunk {
+  stroke-width: 6px;
+  stroke-opacity: 0.32;
+}
+.dark .mindmap-trunk {
+  stroke-opacity: 0.42;
+}
+.mindmap-ray {
+  stroke-width: 2.5px;
+  stroke-opacity: 0.85;
+}
+/* Kein backdrop-filter: bei vielen Feldern würde das Schieben am Handy ruckeln */
+.mindmap-node {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--glas-card);
+  box-shadow: var(--glas-cardS);
+}
+.mindmap-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 50%;
+}
+/* Raum als Sonne: Schein in der Raumfarbe hinter der Glasscheibe */
+.mindmap-sun {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  border: 2.5px solid var(--raum);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  background:
+    var(--glas-card),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--raum) 22%, transparent) 30%,
+      color-mix(in srgb, var(--raum) 60%, transparent)
+    );
+  box-shadow:
+    var(--glas-cardS),
+    0 0 0 7px color-mix(in srgb, var(--raum) 20%, transparent),
+    0 0 34px 8px color-mix(in srgb, var(--raum) 45%, transparent);
+}
+.mindmap-closed {
+  border-style: dashed;
+}
+.mindmap-count {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.mindmap-task {
+  display: block;
+  width: max-content;
+  max-width: 184px;
+  padding: 8px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--raum) 65%, transparent);
+  border-radius: 19px;
+  font-size: 14px;
+}
+.mindmap-sub {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--glas-ink2);
+}
+.mindmap-tools {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  border-radius: 22px;
+  background: var(--glas-thumb);
+  box-shadow: var(--glas-thumbS);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  backdrop-filter: blur(8px) saturate(1.4);
+}
+.mindmap-tools button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+}

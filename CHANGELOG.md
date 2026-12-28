@@ -3,6 +3,13 @@
 Alle Versionen des Organizers. Format: `## [Version] – Datum`, danach Neu / Geändert / Behoben.
 Ein Eintrag ist die Beschreibung des GitHub Releases.
 
+## [2.8.0] – 2026-12-28
+
+### Neu
+- Einstellungen → „🗺️ Wohnungsübersicht“: Mindmap der Wohnung im Glas-Look. Die Räume stehen als Sonnen rund um die Wohnung, ihre Aufgaben als Strahlen darum herum. Am PC nutzt die Karte die Breite, am Handy die Höhe
+- Umschalten zwischen „Aktive Aufgaben“ (heute oder früher dran, laufende Zeiträume, Daueraufgaben) und „Alle Aufgaben“. Eine Checkbox blendet Fälligkeiten und Intervalle ein oder aus
+- Die Karte lässt sich verschieben und zoomen. Ein Tipp auf einen Raum klappt seine Aufgaben ein, ein Tipp auf eine Aufgabe öffnet sie
+
 ## [2.7.0] – 2026-12-27
 
 ### Neu

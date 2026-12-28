@@ -3,4 +3,4 @@ export { useAllTasks, useOccurrences, useTask, useTaskInstances, taskActions } f
 export { TaskUndo } from './components/TaskUndo'
 export { TaskItem } from './components/TaskItem'
 export { TaskSortChips, useTaskSort } from './components/TaskSort'
-export { todayBuckets, isInbox, instanceKey, toTaskInstance, type TaskInstance } from './utils'
+export { todayBuckets, isInbox, instanceKey, listInstances, sortTasks, taskLink, taskPeriod, toTaskInstance, type TaskInstance } from './utils'

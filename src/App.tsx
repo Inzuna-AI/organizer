@@ -18,6 +18,7 @@ import { NoteEditPage, NotesPage } from '@/features/notes'
 import { FreezerEditPage, MealDayPage, MealShoppingPage, MealsPage, RecipeEditPage } from '@/features/meals'
 import { TimetableView } from '@/features/timetable'
 import { RoomsPage } from '@/features/rooms'
+import { RoomMapPage } from '@/features/roommap'
 import { PersonsPage } from '@/features/persons'
 import { SearchPage } from '@/features/search'
 import { NotificationsPage, notificationActions, useAppBadge } from '@/features/notifications'
@@ -42,6 +43,7 @@ const TITLES: Record<string, string> = {
   '/suche': 'Suche',
   '/einstellungen': 'Einstellungen',
   '/einstellungen/raeume': 'Räume',
+  '/einstellungen/wohnung': 'Wohnung',
   '/einstellungen/personen': 'Personen',
   '/einstellungen/benachrichtigungen': 'Benachrichtigungen',
 }
@@ -59,10 +61,10 @@ function parentOf(pathname: string): string | null {
 
 /**
  * Breite des Inhalts: auf dem Handy immer schmal (max-w-xl), am PC je nach Seite.
- * Kalender und Heute (Kacheln) nutzen die volle Breite, Übersichten mit Kacheln/Spalten viel, Formulare wenig.
+ * Kalender, Heute (Kacheln) und Wohnungsübersicht nutzen die volle Breite, Übersichten mit Kacheln/Spalten viel, Formulare wenig.
  */
 function pageWidth(pathname: string): string {
-  if (pathname === '/kalender' || pathname === '/') return 'lg:max-w-none'
+  if (pathname === '/kalender' || pathname === '/' || pathname === '/einstellungen/wohnung') return 'lg:max-w-none'
   if (pathname === '/notizen' || pathname === '/essen') return 'lg:max-w-6xl'
   if (pathname === '/aufgaben' || pathname === '/einkauf' || pathname === '/suche' || pathname.startsWith('/essen/tag/'))
     return 'lg:max-w-3xl'
@@ -158,6 +160,7 @@ function Shell() {
           <Route path="/suche" element={<SearchPage />} />
           <Route path="/einstellungen" element={<SettingsPage />} />
           <Route path="/einstellungen/raeume" element={<RoomsPage />} />
+          <Route path="/einstellungen/wohnung" element={<RoomMapPage />} />
           <Route path="/einstellungen/personen" element={<PersonsPage />} />
           <Route path="/einstellungen/benachrichtigungen" element={<NotificationsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -341,3 +341,18 @@ Hinweise zur Umsetzung:
 - `TaskItem` zeigt den Raumnamen oben rechts nach Breite der Zeile (`@container`, `@xl:`), nicht nach Fensterbreite: in schmalen Kacheln steht er wie am Handy in der Zeile darunter.
 - Kalender merkt das angezeigte Datum in der URL (`/kalender?datum=JJJJ-MM-TT`, `replace`; fehlt, solange der Zeitraum heute enthält). „Zurück“ aus Terminen/Aufgaben (Historie) landet so wieder dort; die Leiste öffnet `/kalender` = heute.
 - Hover: In `styles/index.css` bekommen die gängigen `active:bg-…`-Klassen bei Maus-Bedienung dieselbe Farbe als Hover; neue Komponenten brauchen meist kein eigenes `hover:`.
+
+## Wohnungsübersicht (`v2.8.0`)
+- [x] Einstellungen → „🗺️ Wohnungsübersicht“: Mindmap mit der Wohnung in der Mitte, die Räume als „Sonnen“ darum herum und ihre Aufgaben als Strahlen
+- [x] Umschalter „Aktive Aufgaben“ / „Alle Aufgaben“, Checkbox „Fälligkeiten und Intervalle anzeigen“
+- [x] Schieben, Zoomen (zwei Finger, Mausrad mit Strg/⌘, Knöpfe), „Alles zeigen“, Räume einklappen, Tipp auf eine Aufgabe öffnet sie
+
+Hinweise zur Umsetzung:
+- Nur Ansicht, keine neuen Datenfelder. Reine Logik in `features/roommap/utils.ts`.
+- Jede Aufgabe steht genau einmal da (`currentTasks`), Serien mit dem frühesten offenen Termin. Aktiv (`isActive`) = Tag heute oder früher, Zeitraum schon begonnen oder Daueraufgabe, die heute noch offen ist. „Alle“ zeigt auch Späteres und die Inbox. Überfälliges wird bewusst nicht gekennzeichnet.
+- Aufgaben ohne oder mit gelöschtem Raum hängen an „Ohne Raum“. Leere Räume bleiben sichtbar.
+- Anordnung in `layout.ts`: `placeTasks` verteilt die Aufgaben rund um ihren Raum (abwechselnd kurze und lange Strahlen, zur Wohnung hin frei). `placeSuns` setzt jeden Raum dorthin, wo er die Karte im Seitenverhältnis des Fensters am wenigsten vergrößert (Mac breit, Handy hoch). `arrange` probiert mehrere Reihenfolgen mit allen Aufgaben; die gefundenen Richtungen gelten für beide Ansichten, damit die Räume beim Umschalten ungefähr an ihrem Platz bleiben.
+- Die Äste zu den Räumen sind gerade und blass und laufen bewusst hinter den Glasfeldern durch (`.mindmap-trunk`). Um die Felder herumgeführte, geschwungene Äste wurden verworfen, sie wirkten wie freihand gezeichnet. Beim Platzieren kostet jedes Feld im Weg etwas (`BEHIND`), damit möglichst wenige davor liegen. Suchschleifen immer begrenzen (feste Winkel können ganz verbaut sein).
+- Die Größen der Felder werden im DOM gemessen (Titel brechen um). Tests mit vielen Räumen (14 Räume, 60 Aufgaben) in `layout.test.ts`.
+- Glas-Look in `components/mindmap.css`: nutzt die `--glas-…`-Werte des Farbschemas; im Standard-Design bringt die Seite eigene Werte und einen farbigen Hintergrund mit. Die Felder haben kein `backdrop-filter`, sonst ruckelt das Schieben am Handy.
+- Prefs pro Gerät: `wohnungAnsicht`, `wohnungFaelligkeit`, `wohnungEingeklappt`.
